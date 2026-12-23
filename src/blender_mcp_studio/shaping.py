@@ -82,7 +82,7 @@ def sheet(reference):
         rows.append(
             dict(
                 view=view.view, file=str(hair.picture(view.file or item.file)), box=view.box, middle=view.middle,
-                crown=crown, floor=floor, axis=int(side), sign=-1 if view.view == "back" or side and view.facing == "right" else 1,
+                crown=crown, chin=item.chin + crown - item.crown, floor=floor, axis=int(side), sign=-1 if view.view == "back" or side and view.facing == "right" else 1,
             )
         )  # fmt: skip
     if not item.crown < item.chin < item.floor:
@@ -235,6 +235,8 @@ def _work(path, target, name, request, reference, binary):
         done, made = _blender(mode, request | dict(scripts=None), source, work, binary, 240)
         picture = work / "picture.png"
         data = picture.read_bytes() if picture.is_file() else None
+        places = work / "places.png"
+        near = places.read_bytes() if places.is_file() else None
         result = dict(character=name)
         if target:
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -252,13 +254,29 @@ def _work(path, target, name, request, reference, binary):
     result["triangles"] = sum(p["triangles"] for p in parts)
     if done["sway"]:
         result["sway"] = done["sway"]
-    result |= dict(views=done.get("views", []), notes=_proportions(reference, done["layout"]) + _notes(parts, done))
+    result |= dict(views=done.get("views", []), differences=[_words(d) for d in done.get("differences", [])], notes=_proportions(reference, done["layout"]) + _notes(parts, done))
     if data:
-        preview = starter.characters_root().absolute() / "previews" / f"{name}-shape-{hashlib.sha256(data).hexdigest()[:12]}.png"
-        preview.parent.mkdir(parents=True, exist_ok=True)
-        preview.write_bytes(data)
-        result["preview"] = str(preview)
+        for key, kind, content in (("preview", "shape", data), ("closeups", "places", near)):
+            if content:
+                file = starter.characters_root().absolute() / "previews" / f"{name}-{kind}-{hashlib.sha256(content).hexdigest()[:12]}.png"
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_bytes(content)
+                result[key] = str(file)
     return result
+
+
+def _words(spot):
+    """One difference as a sentence that says what is seen, and which part to correct."""
+    part = spot["part"] or "the model"
+    said = dict(
+        color=f"The picture shows {spot.get('picture')} here, the model {spot.get('model')}. In front is {part}: is it in the way, too large, or painted wrong?",
+        missing=f"The picture has something of {spot.get('picture')} here, the model nothing",
+        extra=f"{part} reaches where the picture is empty",
+        plainer=f"The picture has lines, folds or a pattern here, {part} is plain",
+        busier=f"{part} has lines or shapes here that the picture does not have",
+        drawing=f"Lines and forms of {part} run differently from the picture",
+    )[spot["kind"]]
+    return dict(number=spot["number"], view=spot["view"], box=spot["box"], part=spot["part"], kind=spot["kind"], detail=said)
 
 
 def _notes(parts, done):

@@ -368,6 +368,8 @@ def check_character(character, *, binary=None):
     faults, warnings = judge(data["parts"], data["hidden"])
     problems += faults + formed(data["shaped"])
     warnings += bald(data["scalp"])
+    for row, detail, fix in starter.handled(sorted(data["hands"], key=lambda r: -r["share"])):
+        warnings.append(dict(check="hand", part=row["part"], detail=f"Motion {row['motion']}: {detail}", fix=fix, where=[row["motion"]]))
     return dict(
         character=character,
         file=str(path),

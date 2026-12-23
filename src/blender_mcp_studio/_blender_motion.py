@@ -13,6 +13,7 @@ from mathutils.bvhtree import BVHTree
 sys.path.append(str(Path(__file__).resolve().parent))
 import _blender_face  # noqa: E402
 import _blender_feet  # noqa: E402
+import _blender_hands  # noqa: E402
 import _blender_plugins  # noqa: E402
 import _blender_sway  # noqa: E402
 import measures  # noqa: E402
@@ -566,7 +567,10 @@ def apply(request, target):
         if not motion["file"]:
             return dict(missing=dict(pack=motion["pack"]))
     fps = scene.render.fps / scene.render.fps_base
-    out = move(rig, body, motions, fps, "sway" in have["installed"]) if motions else {}
+    import _blender_outer  # It imports this module too
+
+    with _blender_outer.without_lines():
+        out = move(rig, body, motions, fps, "sway" in have["installed"]) if motions else {}
     face, playing = request["face"], _blender_face.playing()
     if not face and playing in request["faces"]:
         # Fit the face motion that is already there to the new body loop.
@@ -606,11 +610,18 @@ def move(rig, body, motions, fps, sways):
         bone.matrix_basis = Matrix()
         bone.rotation_mode = "QUATERNION"
     poser, contacts, legs, out = Poser(rig), Contacts(rig, body), _blender_feet.Legs(rig), {}
+    chibi, hands = str(body.get("studio_standard", "")).startswith("studio-"), _blender_hands.Hands(rig, body)
+    hang = body.get("studio_arms") or _blender_hands.HANG
     assign(rig, None)
     contacts.wear(rig)
     for motion in motions:
         name, loop = motion["name"], motion["loop"]
         assign(rig, None)
+        lowered, straight = {}, 0
+        if chibi and not motion["holds"]:  # A weapon needs the wrist
+            sampled[name] = _blender_hands.calm(sampled[name])
+            if motion["relaxed"]:
+                sampled[name], lowered, straight = _blender_hands.relax(poser, hands, sampled[name], hang)
         planted, shifts = _blender_feet.plant(poser, contacts, legs, sampled[name], loop)
         bent = _blender_feet.turned(sampled[name], planted)
         frames, opened = clear(poser, contacts, legs, planted)
@@ -620,8 +631,8 @@ def move(rig, body, motions, fps, sways):
         count = len(frames) - 1
         offset = ground(rig, contacts, action, count)
         action["studio_source"] = json.dumps(motion["source"])
-        out[name] = dict(pack=motion["pack"], loop=loop, frames=count, seconds=count / fps, opened=opened, legsBent=bent, groundOffset=offset)
-        out[name] |= measure(contacts, count)
+        out[name] = dict(pack=motion["pack"], loop=loop, frames=count, seconds=count / fps, opened=opened, lowered=lowered, elbowsStraightened=straight, legsBent=bent, groundOffset=offset)
+        out[name] |= measure(contacts, count) | dict(hands=hands.worst(range(0, count + 1, 2)))
         action.use_frame_range, action.use_cyclic = True, loop
         action.frame_start, action.frame_end = 0, count
         action["studio_play"] = json.dumps(dict(once=not loop, shifts=shifts, crossing=motion["crossing"]))

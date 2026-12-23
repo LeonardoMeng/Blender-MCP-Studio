@@ -270,6 +270,8 @@ def _clips(rig, motions):
                 bones=bones(DATA["sources"][pack]),
                 loop=DATA["motionInfo"][name]["loop"],
                 crossing=DATA["motionInfo"][name].get("crossing"),
+                relaxed=DATA["motionInfo"][name].get("relaxed", False),
+                holds="holds" in DATA["motionInfo"][name],
                 pack=pack,
                 file=str(_whole(pack) / file) if installed()[pack] else None,
                 source={k: info[k] for k in ("title", "author", "url", "license")}
@@ -277,6 +279,21 @@ def _clips(rig, motions):
             )
         )
     return rows
+
+
+def handled(rows, most=3):
+    """Words for hands that pass through visible parts, worst first: row, detail and fix."""
+    out = []
+    for row in rows[:most]:
+        side = "left" if row["hand"].startswith("left") else "right"
+        if row["sleeve"]:
+            detail = f"The {side} hand comes out through the side of {row['part']}, worst in frame {row['frame']}"
+            fix = "Make the opening of the sleeve wider or end it earlier, so that it does not cover the hand"
+        else:
+            detail = f"The {side} hand passes through {row['part']}, worst in frame {row['frame']}"
+            fix = f"Look at it with preview_motion and focus {row['hand']}. If it is noticeable, make {row['part']} slimmer or move it away from the arm, then apply the motion again"
+        out.append((row, detail, fix))
+    return out
 
 
 def judge(row, info={}):
@@ -298,6 +315,7 @@ def judge(row, info={}):
             "An arm was opened far to keep clear of the hair, which can weaken or hide the gesture. See "
             "preview_motion. Shorter or slimmer side hair, then apply_motion again, brings it back"
         )
+    found += [f"{detail}. {fix}" for _, detail, fix in handled(row.get("hands", []))]
     if row["crossingFaces"] > (info.get("crossing") or LIMITS["crossingFaces"]):
         where = ", ".join(row["crossingBones"][:3])
         found.append(f"Body parts pass through each other near frame {row['crossingFrame']}: {where}")

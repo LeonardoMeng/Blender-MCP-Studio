@@ -16,13 +16,16 @@ from mathutils import Matrix, Vector
 import numpy as np
 
 sys.path.append(str(Path(__file__).resolve().parent))
+import _blender_places  # noqa: E402
 import _blender_sway  # noqa: E402
 import _studio_kit as kit  # noqa: E402
 from _blender_body import character, head_size, shape, turned  # noqa: E402
 from _blender_outer import Studio, mounts, store  # noqa: E402
+from _blender_preview import number  # noqa: E402
 
 TALL = 620  # Pixels of the largest view in the comparison
 GRAY = 0.93
+PLACES, CLOSE = 8, 230  # How many differences are named and enlarged, and their size in pixels
 SAID = 4000  # Letters that a script can print
 
 
@@ -176,7 +179,7 @@ class Set:
         scene.collection.objects.link(self.sun)
 
     def shoot(self, center, degrees, size, scale):
-        place = self.studio.around(center, degrees)
+        place = self.place = self.studio.around(center, degrees)
         self.sun.matrix_world = place @ Matrix.Rotation(math.radians(-35), 4, "X")
         picture = self.studio.shoot(place, size, scale)[::-1]
         return picture[..., :3], picture[..., 3]
@@ -185,7 +188,7 @@ class Set:
 def compare(rig, height, request, target):
     """Reference, model and their difference for each view, all at the same scale and place."""
     sheet, focus = request["sheet"], request["focus"]
-    scene, columns, rows = Set(target, height), [], []
+    scene, columns, rows, places = Set(target, height), [], [], []
     views = [v for v in sheet if not focus or v["view"] == focus["view"]]
     tallest = max((focus["box"] if focus else v["box"])[3] - (focus["box"] if focus else v["box"])[1] for v in views) if views else 1
     zoom = min(TALL * (1.6 if focus else 1) / tallest, 4)
@@ -198,7 +201,8 @@ def compare(rig, height, request, target):
         across, up = ((x0 + x1) / 2 - view["middle"]) * size * view["sign"], (view["floor"] - (y0 + y1) / 2) * size
         center = Vector((0, across, up)) if view["view"] == "side" else Vector((across, 0, up))
         degrees = dict(front=0, back=180).get(view["view"], 90 if view["sign"] > 0 else -90)
-        seen, cover = scene.shoot(center, degrees, (wide, tall), max(wide, tall) / zoom * size)
+        reach = max(wide, tall) / zoom * size
+        seen, cover = scene.shoot(center, degrees, (wide, tall), reach)
         drawn = scaled(crop(source.picture(view["view"]), box), wide, tall)
         if not made():
             columns.append(drawn)  # Nothing to compare yet, but a closer look at the picture helps
@@ -216,6 +220,17 @@ def compare(rig, height, request, target):
                  missing=round(float((want & ~have).sum() / max(1, want.sum())), 3),
                  tooMuch=round(float((have & ~want).sum() / max(1, want.sum())), 3), color=round(apart, 3))
         )  # fmt: skip
+        chin = (view["chin"] - y0) * zoom
+        spots = _blender_places.find(drawn, seen, want, have, ground, chin, _blender_places.Parts(scene.place, (wide, tall), reach))
+        for spot in spots:
+            a, b, c, d = (v / zoom for v in spot["box"])
+            box = [round(x0 + a), round(y0 + b), round(x0 + c), round(y0 + d)]
+            places.append(spot | dict(view=view["view"], box=box, sight=(view, size, degrees)))
+    places = choose(places)
+    for index, spot in enumerate(places, 1):
+        spot["number"] = index
+    if places:
+        enlarge(scene, places, source, target)
     if made() and not focus:
         # Drawings only show flat views. A view from the side front tells whether the form is right.
         graph = bpy.context.evaluated_depsgraph_get()
@@ -231,7 +246,41 @@ def compare(rig, height, request, target):
     whole = np.concatenate(columns, axis=1)
     store(np.concatenate([whole, np.ones((*whole.shape[:2], 1), np.float32)], axis=2)[::-1].astype(np.float32).copy(), target)
     turned(rig, [])
-    return rows
+    return rows, places
+
+
+def choose(places):
+    """The worst ones, but not all from one view, because each view shows other faults."""
+    out = []
+    for spot in sorted(places, key=lambda p: -p["score"]):
+        if len(out) < PLACES and sum(o["view"] == spot["view"] for o in out) < max(3, PLACES // 2):
+            out.append(spot)
+    return out
+
+
+def enlarge(scene, places, source, target):
+    """Each place twice: the reference above, the model below."""
+    columns = []
+    for spot in places:
+        view, size, degrees = spot.pop("sight")
+        a, b, c, d = spot["box"]
+        half = max(c - a, d - b, (view["floor"] - view["crown"]) * 0.12) * 0.65
+        x, y = (a + c) / 2, (b + d) / 2
+        box = [round(v) for v in (x - half, y - half, x + half, y + half)]
+        across, up = (x - view["middle"]) * size * view["sign"], (view["floor"] - y) * size
+        center = Vector((0, across, up)) if view["view"] == "side" else Vector((across, 0, up))
+        seen, cover = scene.shoot(center, degrees, (CLOSE, CLOSE), 2 * half * size)
+        drawn = scaled(crop(source.picture(view["view"]), box), CLOSE, CLOSE)
+        pair = [drawn.copy(), seen * cover[..., None] + GRAY * (1 - cover[..., None])]
+        pair[0] = pair[0][::-1].copy()
+        pair[0][-26:, :24] = 1
+        number(pair[0], spot["number"])
+        pair[0] = pair[0][::-1]
+        for picture in pair:
+            picture[:, -2:] = picture[-2:] = 1
+        columns.append(np.concatenate(pair))
+    whole = np.concatenate(columns, axis=1)
+    store(np.concatenate([whole, np.ones((*whole.shape[:2], 1))], axis=2)[::-1].astype(np.float32).copy(), Path(target).with_name("places.png"))
 
 
 def finish(request, target, picture):
@@ -241,6 +290,8 @@ def finish(request, target, picture):
     points, _ = shape(body, bpy.context.evaluated_depsgraph_get())
     if target:
         clean()
+        if request["arms"] >= 30:  # Relaxed motions let the arms hang like this too
+            body["studio_arms"] = request["arms"]
         _blender_sway.renew(rig, body)
         bpy.data.orphans_purge(do_local_ids=True, do_linked_ids=False, do_recursive=True)
     height = max(p.z for p in points)
@@ -253,7 +304,7 @@ def finish(request, target, picture):
         bpy.ops.wm.save_as_mainfile(filepath=target, compress=True, check_existing=False)
         quiet(rig)
     if made() or request["sheet"]:
-        out["views"] = compare(rig, height, request, picture)
+        out["views"], out["differences"] = compare(rig, height, request, picture)
     return out
 
 

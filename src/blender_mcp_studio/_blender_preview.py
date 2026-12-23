@@ -13,6 +13,7 @@ import numpy
 
 sys.path.append(str(Path(__file__).resolve().parent))
 import _blender_face  # noqa: E402
+import _blender_hands  # noqa: E402
 import footing  # noqa: E402
 from _blender_body import assign, character, curves, head_size  # noqa: E402
 from _blender_motion import Contacts  # noqa: E402
@@ -184,6 +185,7 @@ def preview(request, target):
             hits[frame] = watch.hits(skin)
             if on_face:
                 shut[frame] = _blender_face.find().data.shape_keys.key_blocks["blink"].value
+    hands = [] if on_face else _blender_hands.Hands(rig, body).worst(range(start, end + 1, 2))
     play = json.loads(action.get("studio_play", "{}"))
     once = play.get("once", False)
     for side, rows in play.get("shifts", {}).items() if not on_face else ():
@@ -195,7 +197,7 @@ def preview(request, target):
         for hit in found:
             if hit["share"] > request["limits"]["part" if hit["part"] else "body"]:
                 worst.setdefault(hit["part"], []).append((hit["share"], frame))
-    peaks = [max(w, key=lambda x: x[0])[1] for w in worst.values()][: COLUMNS // 2]
+    peaks = [h["frame"] for h in hands[:2]] + [max(w, key=lambda x: x[0])[1] for w in worst.values()][: COLUMNS // 2]
     if shut and max(shut.values()) > 0:  # A blink is short, so make sure that it is seen
         peaks.append(max(shut, key=shut.get))
     # The last frame of a loop is the first one again.
@@ -205,7 +207,7 @@ def preview(request, target):
     return dict(
         motion=name, loop=not once, crossing=play.get("crossing"), plays="face" if on_face else "body", available=have,
         range=[first, final], fps=scene.render.fps / scene.render.fps_base,
-        focus=focus, frames=frames, speed=speed, steps=[] if on_face else steps, lowest=lowest,
+        focus=focus, frames=frames, speed=speed, hands=hands, steps=[] if on_face else steps, lowest=lowest,
         hits=[
             dict(frame=f, part=h["part"], share=h["share"], bones=h["bones"]) for f, found in hits.items() for h in found
         ],

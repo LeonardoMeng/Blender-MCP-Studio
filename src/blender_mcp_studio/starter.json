@@ -114,8 +114,8 @@
     }
   },
   "motionInfo": {
-    "idle": {"loop": true, "use": "Stands and breathes. The default when nothing happens"},
-    "walk": {"loop": true, "use": "Walks on the spot"},
+    "idle": {"loop": true, "use": "Stands and breathes. The default when nothing happens", "relaxed": true},
+    "walk": {"loop": true, "use": "Walks on the spot", "relaxed": true},
     "wave": {"loop": true, "use": "Waves with the right hand, as a greeting"},
     "run": {"loop": true, "use": "Runs on the spot. The game moves the character", "air": true},
     "jump": {"loop": false, "use": "Crouches, jumps up on the spot, lands and stands up again", "air": true},

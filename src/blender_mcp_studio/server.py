@@ -149,6 +149,10 @@ def _pictured(result):
         content=[
             TextContent(type="text", text=text),
             ImageContent(type="image", data=image, mimeType="image/png"),
+            *(
+                ImageContent(type="image", data=base64.b64encode(Path(result[k]).read_bytes()).decode(), mimeType="image/png")
+                for k in ("closeups",) if k in result
+            ),
         ],
         structuredContent=result,
     )
@@ -283,8 +287,10 @@ async def shape_character(
     reference says where each view lies in the picture and gives its scale. arms is how far the arms
     hang below the T pose in the picture, in degrees: shapes are made in that pose. The result shows
     each view with the reference on top, the model at the same scale, and their difference: gray fits,
-    red is missing, blue is too much. On the right the model turned. focus enlarges one place of one
-    view. A script that only prints returns its text,
+    red is missing, blue is too much. On the right the model turned. differences names the places that
+    are most off, with view, pixels and the part in front, and a second picture shows each of them
+    enlarged, reference above and model below. Work through them, worst first. focus enlarges one
+    place of one view. A script that only prints returns its text,
     and with focus that place of the picture enlarged. Without save_as nothing is saved.
 
     The script runs in a separate Blender without network and without access to other files. It
@@ -302,7 +308,7 @@ async def compare_character(
 
     Changes nothing. The picture is the same as from shape_character. match is the shared outline
     from 0 to 1, missing and tooMuch are shares of the reference, color is the mean difference of
-    colors. Numbers do not judge faces and details, so look at the picture.
+    colors. These means hide faults that people see at once, so go by differences and the enlarged places.
     """
     return _pictured(await _make(shaping.compare_character, character, reference, arms, focus))
 

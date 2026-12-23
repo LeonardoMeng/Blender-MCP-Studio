@@ -44,6 +44,8 @@ out = dict(
     armatures=len(rigs),
     unpacked=[i.name for i in bpy.data.images if i.source == "FILE" and not i.packed_file],
     angles={},
+    wrists={},
+    hang={},
 )
 
 # Fingers without source keys must return to rest after a motion that closes them.
@@ -67,7 +69,7 @@ for name, clip in clips.items():
     old = {n: o for o, n in clip["bones"].items()}
     play(other, action)
     play(rig, bpy.data.actions[name])
-    worst = dict.fromkeys(CHAIN, 0)
+    worst, wrist, hang = dict.fromkeys(CHAIN, 0), 0, []
     end = round(bpy.data.actions[name].frame_range[1])
     # Whole frames and the halves between them, so interpolation is compared as well.
     for index in range(0, 2 * end, 7):
@@ -77,6 +79,11 @@ for name, clip in clips.items():
         scene.frame_set(math.floor(index), subframe=index % 1)
         for bone in CHAIN:
             ours[bone] = turned(rig, bone, follow(bone))
+        for side, x in (("left", 1), ("right", -1)):
+            arm, hand = (rig.pose.bones[side + n] for n in ("LowerArm", "Hand"))
+            wrist = max(wrist, math.degrees((arm.tail - arm.head).angle(hand.tail - hand.head)))
+            way = hand.head - rig.pose.bones[side + "UpperArm"].head
+            hang.append(math.degrees(math.atan2(-way.z, way.x * x)))
         scene.frame_set(math.floor(time), subframe=time % 1)
         for bone in CHAIN:
             theirs[bone] = turned(other, old[bone], old[follow(bone)])
@@ -86,6 +93,7 @@ for name, clip in clips.items():
             allowance = math.degrees(then.angle(base))
             worst[bone] = max(worst[bone], math.degrees(now.angle(goal)) - allowance)
     out["angles"][name] = worst
+    out["wrists"][name], out["hang"][name] = wrist, sum(hang) / len(hang)
     for obj in set(bpy.data.objects) - before:
         bpy.data.objects.remove(obj)
 

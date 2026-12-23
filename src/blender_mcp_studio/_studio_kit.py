@@ -422,6 +422,46 @@ def tube(path, width, thick=None, facing=None, sides=20, steps=48, smooth=True):
     return made
 
 
+def frill(path, width, out, waves=20, depth=None, thick=0.0, closed=False, detail=10):
+    """A gathered strip of cloth with a scalloped free edge: headdress, hem, cuff, collar, lace.
+
+    It is sewn on along the path and width is how far it stands off in the direction out, one vector or
+    one per path point. waves is the number of folds and depth how far they rise, by default a third
+    of the width. The paint runs from the seam (top) to the free edge (bottom), see folds.
+    """
+    p, look = np.asarray(path, float), np.asarray(out, float)
+    look = np.tile(look, (len(p), 1)) if look.ndim == 1 else look
+    if p.ndim != 2 or len(p) < 2 or len(look) != len(p):
+        raise ScriptError("frill needs a path, and out as one vector or one for each point of the path")
+    rows = curve(np.c_[p, look, along(width, len(p))], closed=closed)
+    rows = np.concatenate([rows, rows[:1]]) if closed else rows
+    waves, detail = max(2, int(waves)), max(4, int(detail))
+    count = waves * detail + 1
+    far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(rows[:, :3], axis=0), axis=1))]
+    if far[-1] <= 0:
+        raise ScriptError("A path needs at least two different points")
+    rows = np.stack([np.interp(np.linspace(0, far[-1], count), far, rows[:, k]) for k in range(7)], axis=1)
+    p, w = rows[:, :3], rows[:, 6]
+    ahead = np.gradient(p, axis=0)
+    if closed:
+        ahead[0] = ahead[-1] = p[1] - p[-2]
+    ahead /= np.maximum(np.linalg.norm(ahead, axis=1), 1e-12)[:, None]
+    look = rows[:, 3:6] - ahead * (rows[:, 3:6] * ahead).sum(1)[:, None]
+    size = np.linalg.norm(look, axis=1)
+    if size.min() < 1e-6:
+        raise ScriptError("out runs along the path. Choose the direction in which the frill stands off")
+    look /= size[:, None]
+    over = np.cross(ahead, look)
+    lobe = np.abs(np.sin(np.pi * waves * np.linspace(0, 1, count)))
+    rise = w / 3 if depth is None else along(depth, count)
+    points = []
+    for t in np.linspace(0, 1, 9):
+        reach = w * t * (1 - 0.22 * t * (1 - lobe))
+        points.append(p + look * reach[:, None] + over * (rise * t**0.7 * (lobe - 0.5))[:, None])
+    points = np.array(points)
+    return grid(points[:, :-1], wrap=True, thick=thick) if closed else grid(points, thick=thick)
+
+
 def ball(center, radii, square=2.0, rows=36, columns=64):
     """An ellipsoid. square above 2 makes it boxier, as for a chibi head."""
     r = np.broadcast_to(np.asarray(radii, float), 3)
@@ -484,6 +524,23 @@ def cushion(outline, thick, origin=(0, 0, 0), right=(1, 0, 0), up=(0, 0, 1), smo
     return Shape(np.concatenate([base + lift, base - lift]), faces, np.concatenate([uv, uv]))
 
 
+def lift(mesh):
+    """Let no normal point down. Light comes from above nearly everywhere, and a face would turn grey towards the chin.
+
+    Drawings have the shade in the paint already. Exported files keep these normals, so it works with any light.
+    """
+    flat = np.empty(len(mesh.loops) * 3, np.float32)
+    mesh.corner_normals.foreach_get("vector", flat)
+    normals = flat.reshape(-1, 3).astype(float)
+    down = normals[:, 2] < 0
+    if down.any():
+        level = np.linalg.norm(normals[:, :2], axis=1)
+        normals[down, 1] -= np.where(level < 0.05, 0.05, 0)[down]  # Straight down has no side, so it looks ahead
+        normals[down, 2] = 0
+        normals /= np.maximum(np.linalg.norm(normals, axis=1), 1e-9)[:, None]
+        mesh.normals_split_custom_set(normals.tolist())
+
+
 def stand(arms):
     """How far the arms hang in the pose of the reference, from the T pose."""
     return [("leftUpperArm", "Y", arms), ("rightUpperArm", "Y", -arms)] if arms else []
@@ -492,7 +549,7 @@ def stand(arms):
 class Kit:
     """The object called studio in a script."""
 
-    grid, lathe, tube, ball, cushion, curve = map(staticmethod, (grid, lathe, tube, ball, cushion, curve))
+    grid, lathe, tube, frill, ball, cushion, curve = map(staticmethod, (grid, lathe, tube, frill, ball, cushion, curve))
     Shape = Shape
 
     def __init__(self, rig, body, sheet, mounts, arms=0):
@@ -600,6 +657,16 @@ class Kit:
             self.sight(view)
         return Canvas(self, box, view, size, color, behind)
 
+    def folds(self, waves, color, line, edge=None, size=2048):
+        """Paint for a frill with as many waves: lines between the folds, and a line along the free edge."""
+        waves = max(2, int(waves))
+        c = Canvas(self, (0, 0, waves, 1), None, max(size, 48 * waves), color)
+        for k in range(waves + 1):
+            c.line([(k, 1), (k, 0.5), (k, 0.12)], [0.16, 0.08, 0.02], line, smooth=False)
+            if k < waves:
+                c.line([(k + 0.5, 0.05), (k + 0.5, 0.4)], [0.07, 0.01], line, smooth=False, alpha=0.6)
+        return c.line([(0, 0.98), (waves, 0.98)], 0.06, edge, smooth=False) if edge else c
+
     # Parts
 
     def skin(self, *bones):
@@ -692,12 +759,13 @@ class Kit:
             shader.inputs["Base Color"].default_value = item.diffuse_color = linear(paint)
         return item
 
-    def part(self, name, shape, paint="#c8c8c8", on=None, wear=None, hair=None, hang=False, outline=0.0, line="#262654", smooth=50):
+    def part(self, name, shape, paint="#c8c8c8", on=None, wear=None, hair=None, hang=False, outline=0.0, line="#262654", smooth=50, shaded=False):
         """Put a shape on the character. A part with the same name is replaced.
 
         shape may also be a list of (shape, paint). Choose one way to follow the body:
         on = a mount: rigid. hair = a zone: hair, that swings with the sway plugin.
         wear = "body" or a list of bones: bends with the body. hang also lets it fall from the hips.
+        Undersides stay as light as the paint, as in a drawing. shaded leaves them to the light.
         """
         if not isinstance(name, str) or not name.strip() or len(name) > 40:
             raise ScriptError("Give each part a short name")
@@ -755,6 +823,8 @@ class Kit:
         mesh.shade_smooth()
         if smooth < 180:
             mesh.set_sharp_from_angle(angle=math.radians(smooth))
+        if not shaded:
+            lift(mesh)
         obj = bpy.data.objects.new(name, mesh)
         self.guide.users_collection[0].objects.link(obj)
         obj["studio_part"], obj["studio_shaped"] = name, True

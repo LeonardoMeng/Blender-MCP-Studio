@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Fixed worker: attach outer parts to the mounts of a character, or measure and draw one."""
 
+from contextlib import contextmanager
 import json
 import math
 from pathlib import Path
@@ -44,6 +45,19 @@ def carrier(obj):
     parent = obj.parent
     held = parent and parent.get("studio_mount") == obj["studio_mount"] and parent.parent_type == "BONE"
     return parent.parent_bone if held else None
+
+
+@contextmanager
+def without_lines():
+    """Outlines double every mesh, which only costs time while something is measured."""
+    shells = [m for o in bpy.context.scene.objects for m in o.modifiers if m.name == OUTLINE and m.show_viewport]
+    for shell in shells:
+        shell.show_viewport = False
+    try:
+        yield
+    finally:
+        for shell in shells:
+            shell.show_viewport = True
 
 
 def outer():
@@ -372,6 +386,13 @@ def inspect(request, target):
             rows[obj]["moments"].append(worst)
             if low is not worst:
                 rows[obj]["moments"].append(low | dict(crossing=0))
+    import _blender_hands  # It imports this module too
+
+    hands, met = _blender_hands.Hands(rig, body), []
+    for action in motions:
+        assign(rig, action)
+        start, end = (round(v) for v in action.frame_range)
+        met += [r | dict(motion=action.name) for r in hands.worst(range(start, end + 1, max(1, (end - start) // 16)))]
     assign(rig, active)
     if active:
         scene.frame_set(scene.frame_start)
@@ -394,7 +415,7 @@ def inspect(request, target):
     return dict(
         body=facts, hidden=bool(body.hide_render), shaped=made, layout=layout, parts=list(rows.values()), motions=[a.name for a in motions],
         motionSources={a.name: json.loads(a["studio_source"]) for a in motions if a.get("studio_source")},
-        plugins=plugins, state=state, scalp=bare, faceMotion=_blender_face.playing(), triangles=triangles,
+        plugins=plugins, state=state, scalp=bare, faceMotion=_blender_face.playing(), triangles=triangles, hands=met,
     )  # fmt: skip
 
 

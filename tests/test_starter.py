@@ -178,12 +178,22 @@ class WithPacks(Folder):
             self.assertLess(seen["brows"], 0.1)
         opened = {r["motion"]: r["opened"] for r in result["motions"]}
         bent = {r["motion"]: r["legsBent"] for r in result["motions"]}
+        lowered = {r["motion"]: r["lowered"] for r in result["motions"]}
+        straight = {r["motion"]: r["elbowsStraightened"] for r in result["motions"]}
+        if kind == "chibi":
+            self.assertLess(max(seen["wrists"].values()), 11)
+            self.assertAlmostEqual(seen["hang"]["walk"], 50, delta=4)
+        else:
+            self.assertFalse(any(lowered.values()) or any(straight.values()))
         for motion, limbs in seen["angles"].items():
             for bone, degrees in limbs.items():
                 side = "leftArm" if bone.startswith("left") else "rightArm"
                 extra = opened[motion].get("legs" if "Leg" in bone else side, 0)
                 # Legs leave the source on purpose, but by no more than what is reported.
                 extra += bent[motion] if "Leg" in bone else 0
+                # So do the relaxed arms of a chibi.
+                extra += lowered[motion].get(side, 0) if "Arm" in bone else 0
+                extra += straight[motion] if "LowerArm" in bone else 0
                 with self.subTest(motion=motion, bone=bone):
                     self.assertLess(degrees, extra + 1)
         self.assertLess(seen["fingers"], 1)

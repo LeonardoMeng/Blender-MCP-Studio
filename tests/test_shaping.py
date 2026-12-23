@@ -182,6 +182,61 @@ print('LOWEST', min(low))
         lowest = float(next(r for r in said.splitlines() if r.startswith("LOWEST")).split()[1])
         self.assertAlmostEqual(lowest, 0, delta=0.002)
 
+    @unittest.skipUnless(PACKS, "needs STUDIO_TEST_PACKS")
+    def test_a_cuff_that_covers_the_hand_is_found(self):
+        """Hands once left the sleeve through its side, and no check noticed."""
+        script = f"""
+hand = studio.skin({HAND})
+studio.part('Hands', hand + hand.mirror(), '#ffe0d0', wear='body')
+(a, b), (c, d) = studio.bone('leftLowerArm'), studio.bone('leftHand')
+for name, end, width in (('Good', b, .1), ('Bad', d, .05)):
+    if name == WANTED:
+        cuff = studio.tube([a, b, end + (end - a) * .01], width)
+        studio.part('Cuff L', cuff, '#303060', wear=['leftLowerArm'])
+"""
+        found = {}
+        for name in ("Good", "Bad"):
+            self.shape(f"WANTED = {name!r}\n" + script, name)
+            row = starter.apply_motion(name, ["slash"], name + "-moves", binary=BIN)["motions"][0]
+            found[name] = [h["part"] for h in row["hands"]]
+            checks = [w["check"] for w in outer.check_character(name + "-moves", binary=BIN)["warnings"]]
+            self.assertEqual("hand" in checks, bool(found[name]))
+        self.assertEqual(found, dict(Good=[], Bad=["Cuff L"]))
+
+    def test_differences_name_the_place_and_the_part(self):
+        script = """
+low, high = studio.at('front', 50, 278), studio.at('front', 149, 41)
+side = [(low[0], -.1), (high[0], -.1), (high[0], .1), (low[0], .1)]
+studio.part('Red', studio.grid([[(x, y, z) for x, y in side] for z in (low[1], high[1])], wrap=True, caps=True), '#c81e1e', on='hair')
+x, z = studio.at('front', 100, 90)
+"""
+        self.assertEqual(self.shape(script)["differences"], [])
+        seen = self.shape(script + "studio.part('Blue', studio.ball((x, -.2, z), .06), '#2030c0', on='hair')")
+        self.assertEqual([(d["part"], d["kind"], d["number"]) for d in seen["differences"]], [("Blue", "color", 1)])
+        left, top, right, bottom = seen["differences"][0]["box"]
+        self.assertTrue(left < 100 < right and top < 90 < bottom)
+        self.assertTrue(Path(seen["closeups"]).is_file())
+        beside = self.shape(script + "x = studio.at('front', 20, 0)[0]\nstudio.part('Blue', studio.ball((x, 0, z), .06), '#2030c0', on='hair')")
+        self.assertEqual([(d["part"], d["kind"]) for d in beside["differences"]], [("Blue", "extra")])
+
+    def test_undersides_are_not_darkened(self):
+        script = """
+for shaded in (False, True):
+    made = studio.part('Ball', studio.ball((0, 0, .8), .2), '#ffe0d0', on='hair', shaded=shaded)
+    print(round(min(n.vector.z for n in made.data.corner_normals), 1))
+"""
+        self.assertEqual([abs(float(v)) for v in self.shape(script)["said"].split()], [0, 1])
+
+    def test_a_frill_has_folds_and_can_be_closed(self):
+        script = """
+ring = [(math.sin(a) * .2, -math.cos(a) * .2, .5) for a in np.arange(12) / 12 * 2 * np.pi]
+hem = studio.frill(ring, .1, (0, 0, -1), waves=12, thick=.01, closed=True)
+edges = {e for f in hem.faces for e in zip(f, f[1:] + f[:1])}
+print(all((b, a) in edges for a, b in edges), round(float(hem.points[:, 2].min()), 2))
+studio.part('Hem', hem, studio.folds(12, '#ffffff', '#a0a0b0'), wear='body')
+"""
+        self.assertEqual(self.shape(script)["said"].split(), ["True", "0.4"])
+
     def test_a_place_of_the_picture_can_be_enlarged(self):
         made = self.shape("print(1)", focus=dict(view="front", box=(40, 30, 90, 80)))
         self.assertTrue(Path(made["preview"]).is_file())

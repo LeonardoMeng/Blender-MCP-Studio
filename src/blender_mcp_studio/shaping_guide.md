@@ -9,7 +9,7 @@ Metres, Z up, floor at Z 0. The character faces -Y, its left is +X. Shapes are m
 1. Look at the picture. List every part and where it starts, ends and hangs on: also small ones such as cuffs, bows, buttons, prints, stitching, hair highlights. Decide what each part is: something at the side of the head can be an ear, hair or jewellery. This is the table for `plan_character`, and building starts when it is settled.
 2. `choose_body` with the plan, `visible` false and the proportions of the picture: headRatio = (floor - crown) / (chin - crown), legLength = (floor - crotch) / (floor - chin).
 3. Measure instead of guessing: a script that only prints returns its text. Print outline runs every 20 to 40 pixels in each view, and colors. With `focus` the same call shows that place of the picture enlarged: look at face, prints and side view this way before you model them.
-4. Build in a few scripts: head with face, hair, clothes, limbs, details. After each one compare, and correct what is most off: first outlines, then faces and prints with `focus`.
+4. Build in a few scripts: head with face, hair, clothes, limbs, details. After each one read `differences` and look at the second picture: it shows the places that are most off, the reference above and the model below, with the same numbers. Every entry names the view, the place in pixels and the part in front. Correct them in the scripts, worst first, and compare again. New ones move up, so repeat until what is left is small or cannot be avoided, and tell the user what stays different. `match` and `color` are means: they hardly change when an eye is hidden or a frill looks wrong, so do not stop because of them.
 5. Then sway (for hair, tails, hanging cloth), `apply_motion`, `check_character`, `preview_motion`, `export_character`.
 
 ## Places
@@ -29,6 +29,7 @@ Limbs have to run along their bones, or they bend in the wrong place. Head, hair
 - `studio.grid(rows, wrap=False, caps=False, thick=0, flip=False)`: a surface through your own points, rows[i][j]. The freest one: heads, hair shells, dresses, collars. wrap closes each row to a ring, thick gives a single sheet two sides. If it looks inside out or its outline covers it, use flip.
 - `studio.lathe([(z, rx, ry), ...], sides=72, wave=None, caps=True, smooth=True)`: rings, also (z, rx, ry, x, y). wave(angle, share) returns a factor for folds and frills.
 - `studio.tube(path, width, thick=None, facing=None, sides=20, steps=48)`: locks of hair, limbs, ribbons, piping. width and thick are full sizes and may be lists along the path, 0 makes a tip. facing is where the flat side looks.
+- `studio.frill(path, width, out, waves=20, depth=None, thick=0, closed=False)`: gathered cloth with a scalloped edge: ruffled headdress, lace, hem, cuff, collar. path is the seam, out the direction in which it stands off, one vector or one per path point. Paint it with `studio.folds(waves, color, line, edge=None)`, which draws the lines between the folds. Use it wherever the picture shows gathers: a tube with waves or a row of balls looks like a string of beads. A flat strip cannot be seen from its edge, so lean `out` the way the side view shows, such as up and back for a headdress. Two frills with different `out` make a full ruffle, a tube along the path the band.
 - `studio.ball(center, radii, square=2)`: square 2.3 to 2.8 gives a boxier chibi head.
 - `studio.cushion(outline, thick, origin, right, up)`: a drawn outline (u, v) with a rounded front and back: fins, bows, petals, aprons, badges.
 - `studio.skin(*bones)`: surface of the guide body with its weights, such as hands: `studio.skin('leftHand', 'leftThumbMetacarpal', 'leftThumbProximal', 'leftMiddleProximal', 'leftMiddleIntermediate')`.
@@ -64,7 +65,9 @@ shape can be a list of (shape, paint). A part with the same name is replaced, `s
 
 outline draws a dark line around the part, in metres, about `studio.size(3)`. Use it on all parts if the picture has lines. Parts that nobody sees need none.
 
-Things to know: close the head and the hair at the back, nothing is behind them. The neck has to reach into head and dress. Clothes, sleeves and legs need depth like the side view shows. The side view should show the face as in the picture: keep bangs and side locks as far back or as short as they are there. Let hair stand clear of the shoulders so that arms can move.
+Undersides stay as light as the paint, because a drawing has its shade in the paint already. That keeps a face from turning grey towards the chin. `shaded=True` leaves a part to the light alone.
+
+Things to know: close the head and the hair at the back, nothing is behind them. The neck has to reach into head and dress. Clothes, sleeves and legs need depth like the side view shows. The side view should show the face as in the picture: keep bangs and side locks as far back or as short as they are there. In most drawings bangs lie in front of the forehead and side locks start behind the eye, so model them in the side view too, not only from the front. Let hair stand clear of the shoulders so that arms can move. A sleeve ends before the hand, with an opening a little wider than the wrist: a cuff that covers the hand cuts through it when the arm bends.
 
 ## Example
 

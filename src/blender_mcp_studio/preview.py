@@ -52,6 +52,8 @@ def judge(data):
         add("crossing", part, *span, near[0] if near else "body", detail, fix)
     if data["plays"] == "face":
         return found
+    for row, detail, fix in starter.handled(data.get("hands", [])):
+        add("hand", row["part"], row["frame"], row["frame"], row["hand"], detail, fix)
     names = dict(left="The left foot", right="The right foot")
     touches = footing.contacts(data["steps"], data["speed"])
     for side, name in names.items():
