@@ -46,9 +46,9 @@ Every import records title, author, page, license and provider in four places:
 A GLB that someone put into the asset folder without a record shows its license as unknown. Nothing is guessed.
 
 ```sh
-studio-online list
-studio-online search chair
-studio-online import ArmChair_01
+.venv/bin/studio-online list
+.venv/bin/studio-online search chair
+.venv/bin/studio-online import ArmChair_01
 ```
 
 ## Safety limits

@@ -5,7 +5,7 @@ import json
 from pathlib import Path, PurePath
 import sqlite3
 
-from .core import library_path
+from .core import command, library_path
 from .ledger import Scope
 from .naming import Names, words
 from .schema import APPLICATION_ID, MIGRATIONS
@@ -19,7 +19,7 @@ SOURCES = {MARK: "human_mark", NAME: "name", DETAIL: "detail_name", ASSET: "asse
 def reading(path=None):
     path = Path(path) if path is not None else library_path()
     if not path.is_file():
-        raise ValueError("No local library yet. Add assets with studio-scan first.")
+        raise ValueError(f"No local library yet. Add assets with {command('studio-scan')} first.")
     db = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
     try:
         db.row_factory = sqlite3.Row
@@ -27,7 +27,7 @@ def reading(path=None):
         if db.execute("PRAGMA application_id").fetchone()[0] != APPLICATION_ID:
             raise ValueError("Not a Studio library")
         if db.execute("PRAGMA user_version").fetchone()[0] != len(MIGRATIONS):
-            raise ValueError("Library version differs. Run studio-library to upgrade.")
+            raise ValueError(f"Library version differs. Run {command('studio-library')} to upgrade.")
         # One snapshot for every query of a request.
         db.execute("BEGIN")
         yield db

@@ -85,7 +85,7 @@ def _source(pack, file):
         info = DATA["packs"][pack]
         raise ValueError(
             f"Pack not installed: {info['title']}. A person can download the free version from "
-            f"{info['url']} and run: studio-starter install ARCHIVE.zip"
+            f"{info['url']} and run: {core.command('studio-starter')} install ARCHIVE.zip"
         )
     return _whole(pack) / file
 

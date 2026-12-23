@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import stat
 import struct
 import sys
@@ -65,7 +66,17 @@ def data_root():
 
 
 LIBRARY_MARK = "studio-library.json"
-SETUP = "A person chooses the folder for their assets once, outside the code: studio-init FOLDER"
+
+
+def command(name):
+    """How a person starts a Studio command from any folder. Its place is often not on the PATH."""
+    path = Path(sys.executable).parent / (name + (".exe" if os.name == "nt" else ""))
+    if not path.is_file():
+        return name
+    return f'"{path}"' if os.name == "nt" else shlex.quote(str(path))
+
+
+SETUP = f"A person chooses the folder for their assets once, outside the code: {command('studio-init')} FOLDER"
 
 
 def config_path():

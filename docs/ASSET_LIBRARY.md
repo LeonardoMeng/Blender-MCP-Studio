@@ -5,9 +5,11 @@ Since 0.3.0a33. Assets are kept apart from the code, in a folder that you choose
 ## Choosing the folder
 
 ```sh
-studio-init ~/my-3d-assets
-studio-init
+.venv/bin/studio-init ~/my-3d-assets
+.venv/bin/studio-init
 ```
+
+Run them in the folder of the code. The commands are not on your PATH, so studio-init alone is not found.
 
 The first command sets the folder, the second shows the current one. Run it again with another folder to switch. The former folder stays as it is.
 
@@ -37,7 +39,7 @@ studio-init also writes a .gitattributes that sends models, pictures, audio and 
 ```sh
 git lfs install
 git clone https://example.com/your/assets.git ~/my-3d-assets
-studio-init ~/my-3d-assets
+.venv/bin/studio-init ~/my-3d-assets
 ```
 
 Without Git LFS, a clone holds short text files in place of the models. studio-init reports them, tools refuse them by name, and git lfs pull in the library downloads the real files.

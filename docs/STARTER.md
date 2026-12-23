@@ -17,8 +17,8 @@ Python 0.3.0a28, accepted locally on macOS with Blender 5.3.1. With two MCP tool
 The male and female bodies and all motions come from third-party CC0 packs. They are not in this repository, and the tools do not download them automatically. Download the free versions from these pages and install them:
 
 ```sh
-studio-starter install downloaded-pack.zip
-studio-starter list
+.venv/bin/studio-starter install downloaded-pack.zip
+.venv/bin/studio-starter list
 ```
 
 | Pack | Author | Use |

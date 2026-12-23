@@ -60,7 +60,7 @@ def request(character, note="", *, binary=None):
     _write(item)
     return item | dict(
         inLibrary=False,
-        next=f"Only a person can save it. Ask them to look at the preview and run: studio-save confirm {item['id']}",
+        next=f"Only a person can save it. Ask them to look at the preview and run: {core.command('studio-save')} confirm {item['id']}",
     )
 
 

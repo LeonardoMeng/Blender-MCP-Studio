@@ -1,6 +1,7 @@
 import json
 import os
 from pathlib import Path
+import shlex
 import subprocess
 import tempfile
 import unittest
@@ -25,8 +26,18 @@ class SetupTests(unittest.TestCase):
         for place in (core.library_path, starter.packs_root, starter.characters_root, online.online_root):
             with self.assertRaisesRegex(ValueError, "No asset library is set.*studio-init"):
                 place()
-        self.assertIn("studio-init", bridge.status()["library"]["problem"])
+        self.assertIn(core.command("studio-init"), bridge.status()["library"]["problem"])
         self.assertFalse((self.root / "data").exists())
+
+    def test_commands_can_be_copied_from_a_message(self):
+        scripts = self.root / "my env"
+        scripts.mkdir()
+        suffix = ".exe" if os.name == "nt" else ""
+        with patch.object(core.sys, "executable", str(scripts / "python")):
+            self.assertEqual(core.command("studio-init"), "studio-init")
+            tool = scripts / f"studio-init{suffix}"
+            tool.touch()
+            self.assertEqual(shlex.split(core.command("studio-init"), posix=os.name != "nt")[0].strip('"'), str(tool))
 
     def test_init_makes_a_library_that_all_places_use(self):
         made = setup_cli.init(self.folder)

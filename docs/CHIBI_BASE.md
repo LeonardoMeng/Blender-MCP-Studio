@@ -7,9 +7,9 @@ The body is generated directly by code in [body.py](../src/blender_mcp_studio/bo
 ## Usage
 
 ```sh
-studio-body standard
-studio-body build character.blend --set headRatio=2.0 --set girth=1.1
-studio-body check character.blend --trusted
+.venv/bin/studio-body standard
+.venv/bin/studio-body build character.blend --set headRatio=2.0 --set girth=1.1
+.venv/bin/studio-body check character.blend --trusted
 ```
 
 - build only writes new files and refuses to overwrite one of the same name.

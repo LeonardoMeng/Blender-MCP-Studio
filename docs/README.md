@@ -21,6 +21,8 @@ Changing something? Read the [rules for contributors](../AGENTS.md).
 
 ## Command line tools
 
+Run them from the folder of the code as `.venv/bin/studio-init` and so on, or `.venv\Scripts\studio-init.exe` on Windows. The name alone gives "command not found", because the installation does not change your PATH. From another folder, use the full path. Stage records shorten the commands to their names.
+
 | Command | Purpose |
 |---|---|
 | `studio-init` | [Chooses the folder of the asset library](ASSET_LIBRARY.md) |

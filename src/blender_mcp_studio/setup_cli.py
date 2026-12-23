@@ -81,7 +81,7 @@ def init(folder):
         notes.append(f"The former library {before} was left as it is")
     old = core.data_root()
     if not before and old != root and any((old / n).is_dir() for n in FOLDERS):
-        notes.append(f"Files of an earlier version are in {old}. Copy them over, or run studio-init on that folder to keep using it")
+        notes.append(f"Files of an earlier version are in {old}. Copy them over, or choose that folder to keep using it")
     if os.getenv("STUDIO_LIBRARY"):
         notes.append("STUDIO_LIBRARY is set and takes precedence over this choice")
     return dict(library=str(root), notes=notes)

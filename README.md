@@ -43,7 +43,7 @@ Models, packs and characters live in a folder of your own, apart from the code. 
 .venv/bin/studio-init ~/my-3d-assets
 ```
 
-The folder can be new, or a clone of a library you already keep in Git. There is no default: until a folder is set, the tools that need it stop and say so. See [the asset library](docs/ASSET_LIBRARY.md) for its layout and for sharing it with Git LFS.
+Run this and the other `studio-` commands in the repository folder, with `.venv/bin/` in front. They are not on your PATH. The folder can be new, or a clone of a library you already keep in Git. There is no default: until a folder is set, the tools that need it stop and say so. See [the asset library](docs/ASSET_LIBRARY.md) for its layout and for sharing it with Git LFS.
 
 ### Connect Claude Code
 

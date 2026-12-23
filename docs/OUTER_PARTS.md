@@ -62,9 +62,9 @@ The three bodies share one coordinate system: the origin is the mount, X points 
 request_save checks the character again and records the file digest. MCP has no tool that writes to the asset library. Only the user can save, in their own terminal:
 
 ```sh
-studio-save list
-studio-save confirm REQUEST_ID
-studio-save decline REQUEST_ID --reason "reason"
+.venv/bin/studio-save list
+.venv/bin/studio-save confirm REQUEST_ID
+.venv/bin/studio-save decline REQUEST_ID --reason "reason"
 ```
 
 - confirm shows the preview path, parts, motions and check results, and writes only after the character name is typed. Outside an interactive terminal it refuses.
