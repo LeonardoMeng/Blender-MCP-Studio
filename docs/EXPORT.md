@@ -56,7 +56,7 @@ See [test_export.py](../tests/test_export.py).
 
 ## Limits
 
-- The official Khronos glTF validator was not run, and the files were not tried in Unity, Unreal or a specific avatar program.
+- The official Khronos glTF validator was not run, and the files were not tried in Unity, Unreal or a specific avatar program. GLB was [tried in Godot](GODOT_TEST.md).
 - The stiffness of VRM swing was chosen by eye in three-vrm. Other software may differ slightly.
 - VRM has no gaze control or lip shapes, and separate VRM motion files are not exported.
 - Meshes and materials are not merged, faces are not reduced, and levels of detail are not generated.

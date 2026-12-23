@@ -89,4 +89,9 @@ for name, clip in clips.items():
     for obj in set(bpy.data.objects) - before:
         bpy.data.objects.remove(obj)
 
+brows = next((o for o in bpy.data.objects if o.name == "Eyebrows"), None)
+if brows:
+    shader = next(n for n in brows.data.materials[0].node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    mix = shader.inputs["Base Color"].links[0].from_node
+    out["brows"] = max(next(i for i in mix.inputs if i.type == "RGBA" and not i.is_linked).default_value[:3])
 json.dump(out, open(target, "w", encoding="utf-8"))

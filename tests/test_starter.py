@@ -173,6 +173,9 @@ class WithPacks(Folder):
         self.assertEqual(set(seen["actions"]), {"idle", "walk", "wave"})
         self.assertEqual(seen["armatures"], 1)
         self.assertEqual(seen["unpacked"], [])
+        if kind != "chibi":
+            # The pack keeps the dark color of the eyebrows where other programs do not look.
+            self.assertLess(seen["brows"], 0.1)
         opened = {r["motion"]: r["opened"] for r in result["motions"]}
         bent = {r["motion"]: r["legsBent"] for r in result["motions"]}
         for motion, limbs in seen["angles"].items():

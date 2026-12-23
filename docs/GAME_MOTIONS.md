@@ -54,5 +54,5 @@ See [test_starter.py](../tests/test_starter.py).
 - There is one motion of each kind. Blocking, dodging and more weapon attacks from the knight model are not connected yet.
 - There are no transitions between motions, and no running or idling with a sword.
 - The frame in which an attack lands is not marked.
-- Nothing was tried in Unity, Unreal or Godot.
+- Nothing was tried in Unity or Unreal. Godot was [tried later](GODOT_TEST.md).
 - Whether a model picks these motions by itself in real Codex and Claude Code conversations has not been tested.

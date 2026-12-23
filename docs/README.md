@@ -15,6 +15,7 @@ Changing something? Read the [rules for contributors](../AGENTS.md).
 | [Parts, checks and library requests](OUTER_PARTS.md) | Ears, tails and held items, checking a character, saving it |
 | [Motion preview](MOTION_PREVIEW.md) | Seeing a motion as a strip of pictures |
 | [Export](EXPORT.md) | GLB and VRM |
+| [Godot test](GODOT_TEST.md) | How exported characters behave in a game engine |
 | [Online assets](ONLINE_ASSETS.md) | CC0 assets from Poly Haven |
 | [Standard chibi body](CHIBI_BASE.md) | Skeleton, mounts and shape parameters |
 | [Installation details](P0.5.md) | Client setup, troubleshooting and test runs |

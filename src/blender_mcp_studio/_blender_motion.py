@@ -32,6 +32,30 @@ def load(path):
     return [o for o in bpy.data.objects if o not in known]
 
 
+def tint(obj):
+    """Give the material the color that the pack keeps in a second color layer, such as dark eyebrows.
+
+    Programs only read the first layer, which is plain white, so the eyebrows would stay white.
+    """
+    layers = obj.data.color_attributes
+    if len(layers) < 2:
+        return
+    color, *others = {tuple(item.color) for item in layers[-1].data}
+    if others:
+        raise RuntimeError(f"{obj.name} has more than one color in {layers[-1].name}")
+    for material in obj.data.materials:
+        tree = material.node_tree
+        shader = next(n for n in tree.nodes if n.type == "BSDF_PRINCIPLED")
+        mix = shader.inputs["Base Color"].links[0].from_node
+        link = next(i.links[0] for i in mix.inputs if i.is_linked and i.links[0].from_node.type == "ATTRIBUTE")
+        socket, source = link.to_socket, link.from_node
+        tree.links.remove(link)
+        tree.nodes.remove(source)
+        socket.default_value = color
+    while layers:
+        layers.remove(layers[0])
+
+
 def add_mounts(rig, body, collection, table):
     """Put each mount where a line towards the body first meets its surface."""
     points, faces = shape(body, bpy.context.evaluated_depsgraph_get())
@@ -69,6 +93,8 @@ def place(request, target):
         for old in list(obj.users_collection):
             old.objects.unlink(obj)
         collection.objects.link(obj)
+    for obj in meshes:
+        tint(obj)
     rig.name = rig.data.name = "BodyRig"
     body = max(meshes, key=lambda o: len(o.data.polygons))
     body.name = body.data.name = "Body"
