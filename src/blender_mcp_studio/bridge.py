@@ -41,6 +41,7 @@ def status():
         bridgeConfigured=bool(os.getenv("STUDIO_UPSTREAM")),
         readOnly=True,
         library=_library(),
+        triangleLimit=core.triangle_limit(),
     )
 
 

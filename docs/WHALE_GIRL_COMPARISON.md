@@ -2,10 +2,14 @@
 
 2026-12-23, macOS, Blender 5.3.1. Studio 0.3.0a33 and mcp-for-blender 2.7.0 (latest release that day). The first part is a comparison only. The [second part](#second-round-free-shapes) repeats it after Studio got [free shapes](SHAPING.md). The character sheet, models and pictures are not in this repository because the rights to the character are unclear.
 
+## How results are judged
+
+**The only measure is how close the result comes to the picture**, by eye and with the two values for outline and color. This was decided on 2026-12-23, after both rounds. Triangle counts, file sizes and times are kept as information and are no advantage or disadvantage: how many triangles a character may have is [up to the user](PLANNING.md#limit-for-triangles), and without a limit finer is better.
+
 ## Conclusion
 
 - **mcp-for-blender came closer to the picture** with both prompts, mainly in the face, painted textures, color gradient of the hair and outlines.
-- **Studio was faster with the simple prompt, its files have about half the triangles or less, and its walk is livelier.** Its fixed parts limit likeness.
+- **Studio's fixed parts limited likeness.** It was faster with the simple prompt and its walk is livelier, which does not count here.
 - **The optimized prompt gave no measurable gain in likeness** for either tool. By eye it improved details: eyes, frills and pattern in Studio, ears and hair tips in mcp-for-blender. It cost more time in both.
 - All four files load as GLB with skeleton, skin and both motions.
 
@@ -47,7 +51,7 @@ Motions: every loop closes and no part stays behind. In both Studio files a foot
 
 No conversation took the whale ears for hair ornaments, not even with the simple prompt, which does not mention them. The optimized prompt names them as ears, so those two runs say nothing about this risk. One run each does not show that the mistake never happens.
 
-A related fault did happen in Studio: **the human ears of the standard body stay visible beside the whale ears**, so the character has two pairs. It arises when the body is chosen, the final check does not report it and neither conversation mentioned it.
+**Correction:** an earlier version of this page said that the human ears of the standard body stay visible beside the whale ears. That was wrong. The chibi body has no ears. The skin seen beside the whale ears in the simple run is the bare side of the head between side hair and back hair, as a render of the body alone showed. The gap in the hair is a fault, but not a second pair of ears.
 
 Points worth confirming with the user, judging from these runs: whether animal ears replace the human ears, where ears and tail attach, and which parts should move or stay rigid.
 
@@ -74,7 +78,7 @@ Compared from the tool calls of the four conversations above:
 
 ## Did the base body hold the AI back?
 
-One run had to keep the visible base body with its head, face, ears and hands, and was free in everything else. It scored the same as the runs without a visible body. **So the base body was not the main cause. The missing free shapes and textures were.** The base body still costs something: round hands without outlines and a fixed side profile of the face.
+One run had to keep the visible base body with its head, face and hands, and was free in everything else. It scored the same as the runs without a visible body. **So the base body was not the main cause. The missing free shapes and textures were.** The base body still costs something: round hands without outlines and a fixed side profile of the face.
 
 ## Whale girl
 
@@ -102,9 +106,22 @@ A fox ranger boy, drawn for this test, with short hair, trousers, a bag and one 
 
 ## What is better now, and what is not
 
-- Better than mcp-for-blender in these runs: outline and color of the whale girl, about half of its triangles there, hair, skirt and tail that swing, and automatic checks of motions and files.
+- Better than mcp-for-blender in these runs: outline and color of the whale girl. Besides likeness: hair, skirt and tail that swing, and automatic checks of motions and files.
 - Equal: the fox.
 - Not better: time on the whale girl, grey shade on faces, eyes covered by side hair in the side view, arms held wide in the walk, and no blinking on painted faces.
 - Shoes sank up to 2% of the height into the floor while walking in these files. That was fixed afterwards and checked by applying the motions again to both characters. The runs were not repeated.
 
 One or two runs per case show a direction, not a reliable average.
+
+# Third run: confirmed parts, no limit for triangles
+
+Same day, Studio 0.3.0a35, same sheet. The part table was [confirmed first](PLANNING.md), and the client was no longer told to save triangles. One run, measured like run 2, on the first frame of the walk.
+
+| | mcp-for-blender | Studio, free, run 2 | Studio, confirmed parts |
+|---|---|---|---|
+| Overlap | 0.901 | 0.917 | 0.920 |
+| Color difference | 12.9 | 11.9 | 11.9 |
+| For information: triangles | 280,000 | 151,000 | 716,000 |
+| For information: time | 12:45 | 15:55 | 25:07 and 0:31 for the table |
+
+Run 2 has 0.921 and 11.8 in the table above, because its walk was captured one frame earlier. **The two Studio runs score the same, so more triangles did not bring the result measurably closer to the picture.** By eye hair ends and outlines are cleaner. The headdress still looks like a row of beads, the side hair still covers part of the eye in the side view, and by its own report hands briefly touch the side hair in the walk.

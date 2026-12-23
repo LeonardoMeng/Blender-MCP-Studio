@@ -264,6 +264,16 @@ def world(obj):
     return [obj.matrix_world @ v.co for v in obj.data.vertices]
 
 
+def weight(rig):
+    """Triangles of everything that is seen, counted like the export does: an outline is a second skin."""
+    total = 0
+    for obj in rig.children_recursive:
+        if obj.type == "MESH" and not obj.hide_render:
+            faces = sum(len(f.vertices) - 2 for f in obj.data.polygons)
+            total += faces * (2 if OUTLINE in obj.modifiers else 1)
+    return total
+
+
 def inspect(request, target):
     scene = bpy.context.scene
     rig, body = character()
@@ -378,12 +388,13 @@ def inspect(request, target):
             bare = _blender_hair.scalp(_blender_hair.Head(rig, body), worn)
             rig.data.pose_position = "POSE"
             bpy.context.view_layer.update()
+    triangles = weight(rig)
     draw(target, height, rig, unit)
     state = _blender_plugins.state(body, request["names"])
     return dict(
         body=facts, hidden=bool(body.hide_render), shaped=made, layout=layout, parts=list(rows.values()), motions=[a.name for a in motions],
         motionSources={a.name: json.loads(a["studio_source"]) for a in motions if a.get("studio_source")},
-        plugins=plugins, state=state, scalp=bare, faceMotion=_blender_face.playing(),
+        plugins=plugins, state=state, scalp=bare, faceMotion=_blender_face.playing(), triangles=triangles,
     )  # fmt: skip
 
 

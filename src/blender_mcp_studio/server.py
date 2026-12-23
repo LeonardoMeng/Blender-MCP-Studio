@@ -2,6 +2,7 @@
 
 import asyncio
 import base64
+from functools import partial
 import json
 from pathlib import Path
 import sqlite3
@@ -10,12 +11,18 @@ from typing import Any, Literal
 from mcp.server.fastmcp import FastMCP
 from mcp.types import CallToolResult, ImageContent, TextContent, ToolAnnotations
 
-from . import bridge, catalog, core, export, hair as hairs, online, outer, preview, save, shaping, starter
+from . import bridge, catalog, core, export, hair as hairs, online, outer, plan as plans, preview, save, shaping, starter
 
 Motion = Literal[(*starter.DATA["motions"], *starter.DATA["faceMotions"])]
 INSTRUCTIONS = """Makes characters with a fixed skeleton, ready motions and checks. The form is free.
 
-Every character starts with choose_body, which gives skeleton, weights and proportions. Then choose
+First agree on the parts. Look at the picture or the wish, split the character into parts and call
+plan_character. By default the user confirms that table once before anything is built: show it, ask
+about the rows you are not sure of, and wait. When the user leaves the decisions to you, in this or
+an earlier message ("you decide", "do not stop to ask me"), do not ask: pass involvement ai, build,
+and list the decisions you made at the end. Saving to the library always needs the user.
+
+Then every character starts with choose_body, which gives skeleton, weights and proportions. Then choose
 the way that fits the request, and mix both where it helps:
 - A picture to follow, or a design of its own: free shapes. choose_body with visible false, read
   shaping_guide once, then build everything that is seen with shape_character. You decide on
@@ -24,6 +31,9 @@ the way that fits the request, and mix both where it helps:
   and attach_parts take less work and give a simpler look.
 Finish both ways alike: sway for hair, tails and skirts, apply_motion, check_character,
 preview_motion, export_character.
+
+Make it as close to the picture and as fine as you can. Triangles only matter when the user set a
+limit, see triangleLimit in the results.
 """
 server = FastMCP("blender-mcp-studio", instructions=INSTRUCTIONS, log_level="WARNING")
 readonly = ToolAnnotations(readOnlyHint=True, destructiveHint=False)
@@ -162,14 +172,69 @@ async def import_online_asset(
 
 
 @server.tool(annotations=additive)
+async def plan_character(
+    name: str,
+    parts: list[plans.Part],
+    human_ears: plans.Ears,
+    involvement: Literal["confirm", "ai"] = "confirm",
+    user_words: str | None = None,
+    triangles: plans.Triangles | None = None,
+    plan: str | None = None,
+) -> dict[str, Any]:
+    """Write down the parts of a new character before building it. choose_body needs the plan.
+
+    Look at every view first, then give one row for each part that is seen: what it is, where it
+    starts, how it moves, how sure you are and why. The same form can be different things: a fin at
+    the side of the head may be an ear, hair or an ornament, and that decides where it hangs and how
+    it moves. Say low when you had to choose, with a question that names the other reading, and do
+    not say high to avoid a question. What the user already said is high.
+    human_ears: whether human ears are seen on the finished character. Animal ears usually replace
+    them (none). If the picture hides that place, ask with the row of the animal ears.
+
+    involvement confirm is the default: show the user the table, end your turn and wait for the
+    answer, then call confirm_plan. Use ai only when the user has left the decisions to you, and quote
+    their words in user_words. Then go on without asking, and report your decisions at the end.
+    triangles is the most for this character, only if the user names a number: 0 means no limit. Left
+    out, the choice made with studio-init counts, and without one there is no limit.
+    To change a plan later, pass its id in plan with all rows. Rows that stay the same stay confirmed.
+    """
+    return await _make(plans.plan_character, name, parts, human_ears, involvement, user_words, triangles, plan)
+
+
+@server.tool(annotations=additive)
+async def confirm_plan(
+    plan: str,
+    user_words: str,
+    changed: list[plans.Part] | None = None,
+    removed: list[str] | None = None,
+    human_ears: plans.Ears | None = None,
+    triangles: plans.Triangles | None = None,
+    rest_to_ai: bool = False,
+) -> dict[str, Any]:
+    """Pass on the answer of the user to a plan. Only call it after they answered.
+
+    Quote them in user_words. Never write an answer for them, and do not take silence or an earlier
+    message for one: Studio cannot check this and relies on you. Put rows they corrected or added in
+    changed, complete and with the same name, and parts they do not want in removed. All other rows
+    count as accepted. If their answer leaves something open that matters, ask again first. Set
+    rest_to_ai when they leave the rest to you, such as "you decide".
+    """
+    return await _make(plans.confirm_plan, plan, user_words, changed, removed, human_ears, triangles, rest_to_ai)
+
+
+@server.tool(annotations=additive)
 async def choose_body(
     body: Literal["male", "female", "chibi"],
     name: str,
+    plan: str | None = None,
     parameters: dict[str, float] | None = None,
     colors: dict[Literal["skin", "basewear"], str] | None = None,
     visible: bool = True,
 ) -> dict[str, Any]:
     """Start a character: skeleton, joints, mounts and weights in the wanted proportions.
+
+    plan is the id from plan_character. Without a settled plan nothing is made. The same plan can be
+    used again, for example with other proportions.
 
     The skeleton is fixed so that every motion, check and export works. The look is free. With
     visible false the body is only an unseen guide for all this, and you make everything that is
@@ -187,7 +252,8 @@ async def choose_body(
     to 1.2, armLength 0.85 to 1.2, girth 0.85 to 1.25. All bodies share the same bone names (VRM
     humanoid). layout gives the place of every mount and the size of the body, for attach_parts.
     """
-    return await _make(starter.choose_body, body, name, parameters, colors, visible)
+    build = partial(starter.choose_body, body, name, parameters, colors, visible)
+    return await _make(plans.start, plan, build, body, name, visible)
 
 
 @server.tool(annotations=readonly)
@@ -224,9 +290,8 @@ async def shape_character(
     The script runs in a separate Blender without network and without access to other files. It
     cannot touch the open scene or the skeleton. An error names the line and leaves nothing behind.
     """
-    return _pictured(
-        await _make(shaping.shape_character, character, save_as, script, script_files, reference, arms, focus)
-    )
+    build = partial(shaping.shape_character, character, save_as, script, script_files, reference, arms, focus)
+    return _pictured(await _make(plans.shaped, character, build, save_as))
 
 
 @server.tool(annotations=additive)
@@ -272,7 +337,7 @@ async def install_character_plugin(
     expression. Installing it again replaces it, which is how to change options. Order does not
     matter for parts, but motions of the face need the plugin first.
     """
-    return await _make(starter.install_plugin, character, plugin, save_as, options)
+    return await _make(plans.going_on, character, partial(starter.install_plugin, character, plugin, save_as, options), save_as)
 
 
 @server.tool(annotations=readonly)
@@ -308,7 +373,7 @@ async def apply_motion(
     are opened slightly where they would enter the body, see opened (degrees). Read warnings:
     they name frames to look at. Then call preview_motion for each body motion to see it.
     """
-    return await _make(starter.apply_motion, character, motions, save_as)
+    return await _make(plans.going_on, character, partial(starter.apply_motion, character, motions, save_as), save_as)
 
 
 @server.tool(annotations=additive)
@@ -332,7 +397,7 @@ async def attach_parts(character: str, parts: list[outer.Part], save_as: str) ->
     the expression plugin, which makes a face that can move. For a realistic held item, a model from import_online_asset
     can be used, with turn and move to fit it. Call check_character afterwards.
     """
-    return await _make(outer.attach_parts, character, parts, save_as)
+    return await _make(plans.going_on, character, partial(outer.attach_parts, character, parts, save_as), save_as)
 
 
 @server.tool(annotations=additive)
@@ -358,7 +423,8 @@ async def make_hair(
     The picture shows front, front left, left, back and right. otherHair lists hair made with
     attach_parts, which stays.
     """
-    return _pictured(await _make(hairs.make_hair, character, hair, save_as, reference))
+    build = partial(hairs.make_hair, character, hair, save_as, reference)
+    return _pictured(await _make(plans.going_on, character, build, save_as))
 
 
 @server.tool(annotations=additive)
@@ -389,8 +455,10 @@ async def check_character(character: str) -> CallToolResult:
     With the expression plugin, a second row shows the face: neutral, blink, happy, angry, sad and
     surprised. They do not judge looks: compare the image with what the user asked for. sources
     lists what came from elsewhere, with author and license. null means unknown: tell the user.
+    plan has the agreed parts: compare them with the picture one by one, and follow tellUser when
+    you finish.
     """
-    return _pictured(await _make(outer.check_character, character))
+    return _pictured(await _make(lambda: plans.report(character, outer.check_character(character))))
 
 
 @server.tool(annotations=additive)
@@ -432,9 +500,10 @@ async def export_character(
     when the user wants an avatar. It has to name an author: ask the user for the name and tell them
     the terms in the result. The file is loaded again and compared with the character, and nothing is
     written if something is lost. Tell the user about warnings, and pass on sources with the file:
-    they are also stored inside it. Call check_character first.
+    they are also stored inside it. Call check_character first. Follow tellUser in plan when you
+    report to the user.
     """
-    return await _make(export.export_character, character, format, save_as, author)
+    return await _make(lambda: plans.report(character, export.export_character(character, format, save_as, author)))
 
 
 @server.tool(annotations=additive)

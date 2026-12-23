@@ -59,6 +59,42 @@ def pointers(root):
     return [str(p.relative_to(root)) for p in files if p.is_file() and core.is_pointer(p)]
 
 
+def _record(**values):
+    """Change the settings of this computer and keep the others."""
+    config = core.config_path()
+    try:
+        old = json.loads(config.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        old = {}
+    config.parent.mkdir(parents=True, exist_ok=True)
+    draft = config.with_name(f".config.{uuid.uuid4().hex}")
+    new = {k: v for k, v in ((old if isinstance(old, dict) else {}) | values).items() if v is not None}
+    draft.write_text(json.dumps(new, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    draft.replace(config)
+
+
+def set_triangles(most):
+    """The most triangles for every character, or None for no limit. Needs a library first."""
+    core.library_root()
+    _record(triangles=most)
+
+
+def _count(text):
+    if text.lower() == "none":
+        return None
+    try:
+        most = int(text.replace(",", "").replace("_", ""))
+    except ValueError:
+        most = 0
+    if most < 1:
+        raise argparse.ArgumentTypeError("Give a number above 0, or none for no limit")
+    return most
+
+
+def show():
+    return dict(library=str(core.library_root()), triangles=core.triangle_limit() or "no limit, as fine as possible")
+
+
 def init(folder):
     root = Path(folder).expanduser().resolve()
     _check(root)
@@ -69,11 +105,7 @@ def init(folder):
     for name, text in FILES.items():
         if not (root / name).exists():
             (root / name).write_text(text, encoding="utf-8")
-    config = core.config_path()
-    config.parent.mkdir(parents=True, exist_ok=True)
-    draft = config.with_name(f".config.{uuid.uuid4().hex}")
-    draft.write_text(json.dumps(dict(library=str(root)), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    draft.replace(config)
+    _record(library=str(root))
     notes, absent = [], pointers(root)
     if absent:
         notes.append(f"{len(absent)} files are not downloaded yet, such as {absent[0]}. Run git lfs pull in the library")
@@ -90,9 +122,16 @@ def init(folder):
 def main():
     parser = argparse.ArgumentParser(prog="studio-init", description=__doc__)
     parser.add_argument("folder", nargs="?", help="Folder of the asset library, new or existing. Without it, show the current one")
+    parser.add_argument(
+        "--triangles", type=_count, default=False, metavar="NUMBER",
+        help="Most triangles for a character, such as 50000, or none. Without a limit characters get as fine as possible",
+    )
     args = parser.parse_args()
     try:
-        result = init(args.folder) if args.folder else dict(library=str(core.library_root()))
+        made = init(args.folder) if args.folder else {}
+        if args.triangles is not False:
+            set_triangles(args.triangles)
+        result = show() | made
     except (OSError, ValueError) as e:
         parser.error(str(e))
     print(json.dumps(result, ensure_ascii=False, indent=2))

@@ -15,7 +15,7 @@ The first command sets the folder, the second shows the current one. Run it agai
 
 - A new or empty folder is prepared. In a folder that is already a library, only missing parts are added. Files that exist are never changed.
 - A folder that holds other files, or that is inside the code of Studio, is refused.
-- The path is recorded in config.json in blender-mcp-studio in the user data folder: ~/Library/Application Support on macOS, XDG_DATA_HOME or ~/.local/share on Linux, LOCALAPPDATA on Windows. STUDIO_LIBRARY takes precedence.
+- The path, and the [limit for triangles](PLANNING.md#limit-for-triangles) if you set one, are recorded in config.json in blender-mcp-studio in the user data folder: ~/Library/Application Support on macOS, XDG_DATA_HOME or ~/.local/share on Linux, LOCALAPPDATA on Windows. STUDIO_LIBRARY takes precedence.
 - There is no default. Without a folder, or when its drive is not connected, tools stop with a message that says what to do. They never create a library on their own. studio_status shows the state to the client.
 
 ## Layout
@@ -28,7 +28,7 @@ The first command sets the folder, the second shows the current one. Run it agai
 | characters | Character files | Yes, without previews |
 | online | Imports from [Poly Haven](ONLINE_ASSETS.md) | Yes |
 | exports | Exported GLB and VRM files | No |
-| studio.db, requests, reviews | Search database, save requests and review records of this computer | No |
+| studio.db, requests, reviews | Search database, save requests, [plans](PLANNING.md) and review records of this computer | No |
 
 The last two rows contain names and paths of your computer, or can be made again. The .gitignore written by studio-init leaves them out.
 

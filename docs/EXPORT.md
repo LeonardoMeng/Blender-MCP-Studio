@@ -36,7 +36,7 @@ There was no export tool before this. GLBs had only been exported in tests with 
 | Body bones | No change needed. The chibi body maps to 31 VRM humanoid bones and the realistic bodies to 52, with all required ones present |
 | Expressions | No change to the shapes, and all seven share their names with VRM presets. Happy, angry and sad already half close the eyes, and adding a blink would go too far, so VRM weakens the blink in these |
 | Sway | GLB takes it along as it is. VRM software computes swing live with parameters converted from the current settings, so it does not look exactly like the GLB |
-| Hair | Exports, but has many faces. The twin-tail test character has 69,168 triangles in total, and hair takes 57,304 of them, about 83%, with 21,504 in the back hair. That is fine for showing one character. Reduce it first for games or several characters on screen. It is on the [list of open items](HAIR.md#status-and-open-items) |
+| Hair | Exports, but has many faces. The twin-tail test character has 69,168 triangles in total, and hair takes 57,304 of them, about 83%, with 21,504 in the back hair. Without a [limit for triangles](PLANNING.md#limit-for-triangles) that is intended. It is on the [list of open items](HAIR.md#status-and-open-items) |
 | Materials | All modules use only plain colors and textures, which export. A future hair color gradient should use a texture or vertex colors rather than Blender nodes alone |
 | Realistic male and female bodies | Export, but have no expressions, in VRM either |
 

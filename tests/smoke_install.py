@@ -102,6 +102,8 @@ async def smoke(root):
                 "inspect_glb",
                 "search_assets",
                 "view_component",
+                "plan_character",
+                "confirm_plan",
                 "choose_body",
                 "shaping_guide",
                 "shape_character",

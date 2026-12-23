@@ -381,6 +381,7 @@ def check_character(character, *, binary=None):
         ],
         shaped=[{k: r[k] for k in ("name", "object", "faces")} for r in data["shaped"]],
         layout=data["layout"],
+        triangles=data["triangles"],
         motions=data["motions"],
         faceMotion=data["faceMotion"],
         plugins=data["state"]["installed"],

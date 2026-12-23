@@ -10,6 +10,7 @@ Changing something? Read the [rules for contributors](../AGENTS.md).
 | [Asset library](ASSET_LIBRARY.md) | Choosing the folder for your assets, its layout, sharing it with Git LFS |
 | [Bodies and motions](STARTER.md) | Choosing a body, installing packs, applying motions |
 | [Game motions](GAME_MOTIONS.md) | Run, jump, punch, slash, hit, roll and death |
+| [Agreeing on the parts first](PLANNING.md) | The part table, two ways to take part, the limit for triangles |
 | [Free shapes](SHAPING.md) | Following a picture with shaping scripts, and how scripts are locked in |
 | [Character plugins](PLUGINS.md) | Expressions, clothes and sway |
 | [Hair](HAIR.md) | Making hair by zones and comparing it with a picture |
@@ -27,7 +28,7 @@ Run them from the folder of the code as `.venv/bin/studio-init` and so on, or `.
 
 | Command | Purpose |
 |---|---|
-| `studio-init` | [Chooses the folder of the asset library](ASSET_LIBRARY.md) |
+| `studio-init` | [Chooses the folder of the asset library](ASSET_LIBRARY.md) and the [limit for triangles](PLANNING.md#limit-for-triangles) |
 | `studio-starter` | [Installs body and motion packs](STARTER.md#installing-the-packs) |
 | `studio-save` | [Confirms saving a character to the library](OUTER_PARTS.md) |
 | `studio-body` | [Generates and checks chibi bodies](CHIBI_BASE.md) |

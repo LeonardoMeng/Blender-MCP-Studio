@@ -6,8 +6,8 @@ Metres, Z up, floor at Z 0. The character faces -Y, its left is +X. Shapes are m
 
 ## Order of work
 
-1. Look at the picture. List every part and where it starts, ends and hangs on: also small ones such as cuffs, bows, buttons, prints, stitching, hair highlights. Decide what each part is: something at the side of the head can be an ear, hair or jewellery.
-2. `choose_body` with `visible` false and the proportions of the picture: headRatio = (floor - crown) / (chin - crown), legLength = (floor - crotch) / (floor - chin).
+1. Look at the picture. List every part and where it starts, ends and hangs on: also small ones such as cuffs, bows, buttons, prints, stitching, hair highlights. Decide what each part is: something at the side of the head can be an ear, hair or jewellery. This is the table for `plan_character`, and building starts when it is settled.
+2. `choose_body` with the plan, `visible` false and the proportions of the picture: headRatio = (floor - crown) / (chin - crown), legLength = (floor - crotch) / (floor - chin).
 3. Measure instead of guessing: a script that only prints returns its text. Print outline runs every 20 to 40 pixels in each view, and colors. With `focus` the same call shows that place of the picture enlarged: look at face, prints and side view this way before you model them.
 4. Build in a few scripts: head with face, hair, clothes, limbs, details. After each one compare, and correct what is most off: first outlines, then faces and prints with `focus`.
 5. Then sway (for hair, tails, hanging cloth), `apply_motion`, `check_character`, `preview_motion`, `export_character`.
@@ -27,12 +27,14 @@ Limbs have to run along their bones, or they bend in the wrong place. Head, hair
 ## Shapes
 
 - `studio.grid(rows, wrap=False, caps=False, thick=0, flip=False)`: a surface through your own points, rows[i][j]. The freest one: heads, hair shells, dresses, collars. wrap closes each row to a ring, thick gives a single sheet two sides. If it looks inside out or its outline covers it, use flip.
-- `studio.lathe([(z, rx, ry), ...], sides=40, wave=None, caps=True, smooth=True)`: rings, also (z, rx, ry, x, y). wave(angle, share) returns a factor for folds and frills.
-- `studio.tube(path, width, thick=None, facing=None, sides=12, steps=28)`: locks of hair, limbs, ribbons, piping. width and thick are full sizes and may be lists along the path, 0 makes a tip. facing is where the flat side looks.
+- `studio.lathe([(z, rx, ry), ...], sides=72, wave=None, caps=True, smooth=True)`: rings, also (z, rx, ry, x, y). wave(angle, share) returns a factor for folds and frills.
+- `studio.tube(path, width, thick=None, facing=None, sides=20, steps=48)`: locks of hair, limbs, ribbons, piping. width and thick are full sizes and may be lists along the path, 0 makes a tip. facing is where the flat side looks.
 - `studio.ball(center, radii, square=2)`: square 2.3 to 2.8 gives a boxier chibi head.
 - `studio.cushion(outline, thick, origin, right, up)`: a drawn outline (u, v) with a rounded front and back: fins, bows, petals, aprons, badges.
 - `studio.skin(*bones)`: surface of the guide body with its weights, such as hands: `studio.skin('leftHand', 'leftThumbMetacarpal', 'leftThumbProximal', 'leftMiddleProximal', 'leftMiddleIntermediate')`.
 - `studio.Shape(points, faces, uv=None)`: anything else. `studio.curve(points, steps, closed=False)`: a smooth way.
+
+How fine: the goal is to come as close to the picture as possible, so spend points where they are seen. Raise sides, steps, `rows` and `columns` of a ball and `detail` of a cushion for large round parts and close-ups, model folds, frills and single locks instead of leaving them out, and give faces and prints canvases of 2048 or 4096. Only when a result shows a `triangleLimit`, which the user set, stay below it: save first on hidden and tiny parts.
 
 Each has `.move(x, y, z)`, `.scale(x, y, z, about=)`, `.turn('x', degrees, about=)`, `.mirror()` (other side of the body) and `.bend(function)`, where the function gets and returns an array of points: curve an apron around a skirt, or push a face forward. `a + b` joins two shapes.
 
@@ -60,9 +62,9 @@ shape can be a list of (shape, paint). A part with the same name is replaced, `s
 - `wear='body'`: bends with the nearest parts of the body. Dresses, trunk. Name bones where neighbours must not pull: `wear=['leftUpperArm', 'leftLowerArm', 'leftHand', 'leftShoulder']` for a left sleeve, `wear=['leftLowerLeg', 'leftFoot', 'leftToes']` for a left shoe.
 - `hang=True` with wear: cloth that falls from the hips, such as skirt, petticoat and apron. It swings together. A number instead sets the height where it starts.
 
-outline draws a dark line around the part, in metres, about `studio.size(3)`. Use it on all parts if the picture has lines. It doubles the triangles, so keep hidden parts without.
+outline draws a dark line around the part, in metres, about `studio.size(3)`. Use it on all parts if the picture has lines. Parts that nobody sees need none.
 
-Things to know: close the head and the hair at the back, nothing is behind them. The neck has to reach into head and dress. Clothes, sleeves and legs need depth like the side view shows. The side view should show the face as in the picture: keep bangs and side locks as far back or as short as they are there. Let hair stand clear of the shoulders so that arms can move. Keep the total under about 150000 triangles.
+Things to know: close the head and the hair at the back, nothing is behind them. The neck has to reach into head and dress. Clothes, sleeves and legs need depth like the side view shows. The side view should show the face as in the picture: keep bangs and side locks as far back or as short as they are there. Let hair stand clear of the shoulders so that arms can move.
 
 ## Example
 

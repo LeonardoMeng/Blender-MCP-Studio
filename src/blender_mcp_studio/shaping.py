@@ -22,7 +22,6 @@ WORKER = Path(__file__).with_name("_blender_shape.py").resolve()
 GUIDE = Path(__file__).with_name("shaping_guide.md")
 LOCK = Path("/usr/bin/sandbox-exec")
 MAX_SCRIPT = 256 << 10
-TRIANGLES = 200_000  # More is slow in games and on phones
 OFF = 0.03  # Share of the height that the chin may be off before it is worth mentioning
 
 Pixel = Annotated[float, Field(ge=-20_000, le=20_000, allow_inf_nan=False)]
@@ -253,7 +252,7 @@ def _work(path, target, name, request, reference, binary):
     result["triangles"] = sum(p["triangles"] for p in parts)
     if done["sway"]:
         result["sway"] = done["sway"]
-    result |= dict(views=done.get("views", []), notes=_proportions(reference, done["layout"]) + _notes(parts, result["triangles"], done))
+    result |= dict(views=done.get("views", []), notes=_proportions(reference, done["layout"]) + _notes(parts, done))
     if data:
         preview = starter.characters_root().absolute() / "previews" / f"{name}-shape-{hashlib.sha256(data).hexdigest()[:12]}.png"
         preview.parent.mkdir(parents=True, exist_ok=True)
@@ -262,15 +261,13 @@ def _work(path, target, name, request, reference, binary):
     return result
 
 
-def _notes(parts, triangles, done):
+def _notes(parts, done):
     found = []
     for part in parts:
         if part["unweighted"]:
             found.append(f"{part['name']}: {part['unweighted']} points follow no bone and will stay behind")
         if part["low"][2] < -0.01 * done["layout"]["height"]:
             found.append(f"{part['name']} reaches below the floor")
-    if triangles > TRIANGLES:
-        found.append(f"{triangles} triangles are a lot for a game. Use fewer sides and steps where nobody looks")
     if not done["hidden"] and any(p["follows"] == "body" for p in parts):
         found.append("The base body is visible under the shapes. If they replace it, start with choose_body and visible false")
     return found

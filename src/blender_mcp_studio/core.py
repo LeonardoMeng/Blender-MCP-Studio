@@ -96,6 +96,15 @@ def chosen():
     return folder
 
 
+def triangle_limit():
+    """The most triangles a character may have, set by the user with studio-init. None means no limit."""
+    try:
+        most = json.loads(config_path().read_text(encoding="utf-8")).get("triangles")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return most if isinstance(most, int) and most > 0 else None
+
+
 def library_root():
     """The asset library of the user. There is no default, and nothing is created here."""
     folder = os.getenv("STUDIO_LIBRARY") or chosen()

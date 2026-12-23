@@ -108,7 +108,7 @@ Since 2026-12-23 hair stays at the current version until later modules and the o
 | Left and right bangs | Share one set of parameters, so a side parting cannot be adjusted per side | Each side takes its own length and number of locks |
 | Buns and braids | make_hair cannot make them, they need attach_parts | Described directly as a zone |
 | Restricted wave | Very wide hair pushes the arm towards horizontal | Arms open by no more than 40 degrees with wide hairstyles |
-| Face count | The hair of the twin-tail test character has 57,304 triangles, about 83% of the character. See [export](EXPORT.md#effect-on-earlier-modules) | Same look with no more than 20,000 |
+| Face count | The hair of the twin-tail test character has 57,304 triangles, about 83% of the character. See [export](EXPORT.md#effect-on-earlier-modules) | Only matters with a [limit for triangles](PLANNING.md#limit-for-triangles): then the same look with fewer |
 | Lying down and rolling | Long hair, ponytails and tails sink into the floor or pass through arms and head. See [game motions](GAME_MOTIONS.md#effect-on-earlier-modules) | Hair stays above the floor in death and roll |
 | Test samples | Three of the five references are simple pictures drawn by a program | Retest with pictures in several real art styles |
 

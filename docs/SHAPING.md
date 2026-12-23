@@ -15,10 +15,11 @@
 
 ## A typical run
 
-1. `choose_body` with the proportions of the picture.
-2. `shaping_guide`, which explains the script commands to the client. The text is in [shaping_guide.md](../src/blender_mcp_studio/shaping_guide.md).
-3. `shape_character` several times: measure the picture, then head, hair, clothes and details. Each result shows the picture, the model at the same scale and their difference.
-4. The sway plugin, `apply_motion`, `check_character`, `preview_motion` and `export_character`, as for every character.
+1. `plan_character` for the parts, which [you confirm](PLANNING.md) unless you leave it to the client.
+2. `choose_body` with the proportions of the picture.
+3. `shaping_guide`, which explains the script commands to the client. The text is in [shaping_guide.md](../src/blender_mcp_studio/shaping_guide.md).
+4. `shape_character` several times: measure the picture, then head, hair, clothes and details. Each result shows the picture, the model at the same scale and their difference.
+5. The sway plugin, `apply_motion`, `check_character`, `preview_motion` and `export_character`, as for every character.
 
 `compare_character` shows the comparison again without a change, or one place enlarged.
 

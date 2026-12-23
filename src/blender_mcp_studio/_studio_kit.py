@@ -93,7 +93,7 @@ class Canvas:
         x0, y0, x1, y1 = map(float, box)
         if x1 <= x0 or y1 <= y0:
             raise ScriptError("A canvas box is (left, top, right, bottom)")
-        size = int(min(max(size, 16), 2048))
+        size = int(min(max(size, 16), 4096))
         self.kit, self.box, self.view = kit, (x0, y0, x1, y1), view
         self.zoom = size / max(x1 - x0, y1 - y0)
         self.wide, self.tall = (max(4, round(v * self.zoom)) for v in (x1 - x0, y1 - y0))
@@ -356,7 +356,7 @@ def grid(points, wrap=False, caps=False, thick=0.0, flip=False):
     return Shape(flat, faces, uv)
 
 
-def lathe(profile, sides=40, wave=None, caps=True, smooth=True):
+def lathe(profile, sides=72, wave=None, caps=True, smooth=True):
     """Rings from bottom to top or top to bottom. A row is (z, rx, ry) or (z, rx, ry, x, y).
 
     wave(angle, share) may return a factor for the radius, for folds. The angle is 0 in front and
@@ -372,7 +372,7 @@ def lathe(profile, sides=40, wave=None, caps=True, smooth=True):
     return grid(out, wrap=True, caps=caps, flip=rows[0][0] > rows[-1][0])
 
 
-def tube(path, width, thick=None, facing=None, sides=12, steps=28, smooth=True):
+def tube(path, width, thick=None, facing=None, sides=20, steps=48, smooth=True):
     """A closed skin along a path: locks of hair, limbs, ribbons, ropes.
 
     width and thick are full sizes, one number or a list along the path, 0 at an end makes a tip.
@@ -422,7 +422,7 @@ def tube(path, width, thick=None, facing=None, sides=12, steps=28, smooth=True):
     return made
 
 
-def ball(center, radii, square=2.0, rows=18, columns=32):
+def ball(center, radii, square=2.0, rows=36, columns=64):
     """An ellipsoid. square above 2 makes it boxier, as for a chibi head."""
     r = np.broadcast_to(np.asarray(radii, float), 3)
     power = lambda v: np.sign(v) * np.abs(v) ** (2 / square)  # noqa: E731
@@ -436,7 +436,7 @@ def ball(center, radii, square=2.0, rows=18, columns=32):
     return grid(np.array(out) + np.asarray(center, float), wrap=True, caps=True)
 
 
-def cushion(outline, thick, origin=(0, 0, 0), right=(1, 0, 0), up=(0, 0, 1), smooth=True, detail=14, flat=False):
+def cushion(outline, thick, origin=(0, 0, 0), right=(1, 0, 0), up=(0, 0, 1), smooth=True, detail=28, flat=False):
     """A flat outline with a rounded front and back: fins, bows, petals, badges, aprons.
 
     The outline is a list of (u, v) and lies at origin + u * right + v * up. thick is the full depth in
