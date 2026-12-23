@@ -1,0 +1,122 @@
+{
+  "capabilities": {
+    "bodyMotion": "Full-body bone motions such as walking and waving",
+    "fingers": "Five fingers that move separately",
+    "expression": "Basic expressions such as blinking, smiling and anger",
+    "outfit": "Tops, bottoms, socks and shoes that bend with the body",
+    "lipSync": "Mouth shapes that match speech",
+    "sway": "Hair, tails and skirts that swing with motions"
+  },
+  "bodies": {
+    "male": ["bodyMotion", "fingers"],
+    "female": ["bodyMotion", "fingers"],
+    "chibi": ["bodyMotion"]
+  },
+  "plugins": {
+    "expression": {
+      "title": "Expression",
+      "version": "1.0.0",
+      "status": "available",
+      "provides": ["expression"],
+      "requires": [],
+      "useWhen": "The user mentions a face, eyes, mood, emotion, blinking or smiling, or the character is for a story, dialogue, a close-up, an avatar, a mascot or a portrait. The bare chibi head has no face at all, so a chibi person or animal usually needs it.",
+      "skipWhen": "The character has a mask, helmet or screen for a face, is only a distant background figure, or the user wants it faceless.",
+      "adds": "Eyes, brows and a mouth drawn on the head, with shape keys named like VRM 1.0 expressions: blink, blinkLeft, blinkRight, happy, angry, sad, surprised.",
+      "motions": "blink, smile, angry, sad, surprised in apply_motion",
+      "options": {
+        "eyeColor": {"default": "#3f6fa8", "about": "Iris"},
+        "lineColor": {"default": "#3a2a26", "about": "Lashes and brows, usually close to the hair color"},
+        "mouthColor": {"default": "#8f3d3d", "about": "Mouth"},
+        "blushColor": {"default": "none", "optional": true, "about": "Round blush on both cheeks, such as #f4a9a8, a little stronger than the skin. none leaves it out"}
+      },
+      "bodies": {
+        "chibi": {"supported": true},
+        "male": {"supported": false, "reason": "The body has eyes, brows and a mouth but no expression shape keys or face bones, which would have to be made first"},
+        "female": {"supported": false, "reason": "The body has eyes, brows and a mouth but no expression shape keys or face bones, which would have to be made first"}
+      },
+      "checks": {
+        "installed": "The face mesh and all expression shape keys are present",
+        "effect": "Every expression visibly changes the face, and closed eyes are really shut",
+        "sides": "A wink does not affect the other eye",
+        "surface": "Neutral, half and full expressions stay on the head surface without sinking in or floating",
+        "follow": "The face follows the head"
+      }
+    },
+    "outfit": {
+      "title": "Outfit",
+      "version": "1.0.0",
+      "status": "available",
+      "provides": ["outfit"],
+      "requires": [],
+      "useWhen": "The character is a person, or an animal or mascot that wears something. The bare chibi body only has plain tight basewear, so a chibi person usually needs it even if clothes are not mentioned.",
+      "skipWhen": "The character is an unclothed animal, creature or robot, or the user wants the plain body.",
+      "adds": "Garments with sleeves, legs and hems that bend with the skeleton. Pockets, prints, belts, collars and hoods are not included: add small rigid details with attach_parts.",
+      "options": {
+        "top": {"default": "long", "choices": ["long", "short", "sleeveless", "none"], "about": "Sleeve length of the shirt or sweater"},
+        "topColor": {"default": "#f0ead8", "about": "Top"},
+        "bottom": {"default": "shorts", "choices": ["skirt", "shorts", "pants", "none"], "about": "The skirt is pleated and ends above the knee"},
+        "bottomColor": {"default": "#44527a", "about": "Bottom"},
+        "socks": {"default": "ankle", "choices": ["ankle", "knee", "none"], "about": "ankle ends just above the shoe, knee just below the knee"},
+        "socksColor": {"default": "#fdfaf5", "about": "Socks"},
+        "shoes": {"default": "shoes", "choices": ["shoes", "none"], "about": "Round plain shoes"},
+        "shoesColor": {"default": "#5a3d3a", "about": "Shoes"}
+      },
+      "bodies": {
+        "chibi": {"supported": true},
+        "male": {"supported": false, "reason": "The mesh of the realistic bodies differs from the chibi one, and its garment regions are not defined yet"},
+        "female": {"supported": false, "reason": "The mesh of the realistic bodies differs from the chibi one, and its garment regions are not defined yet"}
+      },
+      "checks": {
+        "installed": "All chosen garments are present and bound to the skeleton",
+        "cover": "Skin does not visibly poke through garments, at rest or with bent limbs",
+        "follow": "Garments bend with the body instead of staying behind",
+        "floor": "Shoes are not below the floor"
+      }
+    },
+    "fingers": {
+      "title": "Fingers",
+      "status": "planned",
+      "provides": ["fingers"],
+      "requires": [],
+      "useWhen": "The character has to point, count, play an instrument or use sign language.",
+      "bodies": {
+        "chibi": {"supported": true},
+        "male": {"supported": false, "reason": "The body already has finger bones, so nothing has to be installed"},
+        "female": {"supported": false, "reason": "The body already has finger bones, so nothing has to be installed"}
+      }
+    },
+    "lipSync": {
+      "title": "Lip sync",
+      "status": "planned",
+      "provides": ["lipSync"],
+      "requires": ["expression"],
+      "useWhen": "The character speaks or sings and the mouth has to match the words.",
+      "bodies": {"chibi": {"supported": true}}
+    },
+    "sway": {
+      "title": "Sway",
+      "version": "1.0.0",
+      "status": "available",
+      "provides": ["sway"],
+      "requires": [],
+      "useWhen": "The character moves and has hair below the chin, a ponytail, an animal tail, a skirt, or long ribbons and braids. Without it they are stiff in every motion.",
+      "skipWhen": "Hair is short and there is no tail or skirt, the character is only for a still picture, or the user wants a stiff toy look.",
+      "adds": "Chains of bones in long hair, tails and skirts, and their swing written into every body motion. It follows later changes: make_hair, attach_parts, the outfit plugin and apply_motion fit it again by themselves.",
+      "options": {
+        "amount": {"default": "normal", "choices": ["little", "normal", "much"], "about": "How far things swing"},
+        "tail": {"default": "gentle", "choices": ["none", "gentle", "wag"], "about": "An animal tail moves by itself: gentle for a calm cat, wag for a happy dog, none to only follow the body"},
+        "extra": {"default": "none", "text": true, "about": "Other attached parts that should swing, by name and separated by commas, such as ribbon, braid. They have to be long and slim"}
+      },
+      "bodies": {
+        "chibi": {"supported": true},
+        "male": {"supported": true},
+        "female": {"supported": true}
+      },
+      "checks": {
+        "installed": "All sway bones are present, and hair, tails and skirts are bound to them",
+        "rest": "The rest shape has not changed",
+        "swing": "Every body motion has swing that loops cleanly without sudden jumps"
+      }
+    }
+  }
+}

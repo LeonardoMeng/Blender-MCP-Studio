@@ -1,0 +1,9 @@
+{
+  "namespace": "example.vehicles",
+  "version": "1.0.0",
+  "terms": [
+    {"id":"car","dimension":"category","parent":"example.vehicles:vehicle","zh":"汽车","en":"Car","aliases":["轿车","Automobile"]},
+    {"id":"vehicle","dimension":"category","parent":"studio:artifact","zh":"载具","en":"Vehicle"},
+    {"id":"mount","dimension":"category","parent":"example.vehicles:vehicle","zh":"坐骑","en":"Mount"}
+  ]
+}

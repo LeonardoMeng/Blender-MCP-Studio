@@ -1,0 +1,73 @@
+{
+  "id": "studio-chibi",
+  "version": "1.0.0",
+  "reference": "VRMC_vrm-1.0 humanoid and T-pose",
+  "space": "Blender world: Z up, character faces -Y, character left is +X, metres, soles at Z=0",
+  "parameters": {
+    "height": {"default": 1.0, "min": 0.3, "max": 2.0, "label": "Height in metres, crown to soles"},
+    "headRatio": {"default": 2.5, "min": 2.0, "max": 3.5, "label": "Heads tall (height / head height)"},
+    "shoulderWidth": {"default": 1.0, "min": 0.85, "max": 1.25, "label": "Shoulder width factor"},
+    "hipWidth": {"default": 1.0, "min": 0.85, "max": 1.2, "label": "Hip width factor"},
+    "legLength": {"default": 0.42, "min": 0.38, "max": 0.5, "label": "Leg length (crotch height / chin height)"},
+    "armLength": {"default": 1.0, "min": 0.85, "max": 1.2, "label": "Arm length factor"},
+    "girth": {"default": 1.0, "min": 0.85, "max": 1.25, "label": "Girth factor"}
+  },
+  "colors": {
+    "skin": {"default": "#f7e2d6", "label": "Skin color"},
+    "basewear": {"default": "#c3cbd7", "label": "Basewear color"}
+  },
+  "bones": [
+    {"name": "root", "parent": null, "humanoid": false, "deform": false},
+    {"name": "hips", "parent": "root"},
+    {"name": "spine", "parent": "hips"},
+    {"name": "chest", "parent": "spine"},
+    {"name": "neck", "parent": "chest"},
+    {"name": "head", "parent": "neck"},
+    {"name": "leftEye", "parent": "head", "deform": false},
+    {"name": "leftShoulder", "parent": "chest"},
+    {"name": "leftUpperArm", "parent": "leftShoulder"},
+    {"name": "leftLowerArm", "parent": "leftUpperArm"},
+    {"name": "leftHand", "parent": "leftLowerArm"},
+    {"name": "leftThumbMetacarpal", "parent": "leftHand"},
+    {"name": "leftThumbProximal", "parent": "leftThumbMetacarpal"},
+    {"name": "leftMiddleProximal", "parent": "leftHand"},
+    {"name": "leftMiddleIntermediate", "parent": "leftMiddleProximal"},
+    {"name": "leftUpperLeg", "parent": "hips"},
+    {"name": "leftLowerLeg", "parent": "leftUpperLeg"},
+    {"name": "leftFoot", "parent": "leftLowerLeg"},
+    {"name": "leftToes", "parent": "leftFoot"}
+  ],
+  "mounts": [
+    {"name": "hair", "bone": "head", "at": ["top"], "label": "Hair, hats"},
+    {"name": "face", "bone": "head", "at": ["head", 5, 0], "label": "Glasses, masks"},
+    {"name": "leftEar", "bone": "head", "at": ["head", 5, 4], "label": "Side ears: human, airplane or elf ears"},
+    {"name": "leftTopEar", "bone": "head", "at": ["head", 7, 3], "label": "Animal ears on top of the head, horns"},
+    {"name": "back", "bone": "chest", "at": ["torso", 5, 8], "label": "Wings, backpacks"},
+    {"name": "waist", "bone": "hips", "at": ["torso", 2, 0], "label": "Belts, aprons"},
+    {"name": "tail", "bone": "hips", "at": ["torso", 1, 8], "label": "Tails"},
+    {"name": "leftGrip", "bone": "leftHand", "at": ["leftArm", 9, 1], "label": "Held items"}
+  ],
+  "limits": {
+    "jointSymmetry": 0.002,
+    "meshSymmetry": 0.002,
+    "axisDegrees": 3.0,
+    "ground": 0.005,
+    "mountGap": 0.01,
+    "maxInfluences": 4,
+    "edgeStretch": 2.0,
+    "collapsedFaces": 0.005,
+    "volumeLow": 0.85,
+    "volumeHigh": 1.15,
+    "crossingFaces": 0.06
+  },
+  "poses": {
+    "arms_down": [["leftUpperArm", "Y", 65]],
+    "arms_up": [["leftShoulder", "Y", -5], ["leftUpperArm", "Y", -40]],
+    "arms_forward": [["leftUpperArm", "Z", -80]],
+    "elbows_bent": [["leftLowerArm", "Z", -100]],
+    "squat": [["leftUpperLeg", "X", -80], ["leftLowerLeg", "X", 100], ["leftFoot", "X", -20]],
+    "bow": [["spine", "X", 25], ["chest", "X", 20]],
+    "head_turn": [["neck", "Z", 20], ["head", "Z", 40]],
+    "fists": [["leftMiddleProximal", "Y", 55], ["leftMiddleIntermediate", "Y", 55]]
+  }
+}

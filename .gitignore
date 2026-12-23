@@ -1,0 +1,20 @@
+node_modules/
+dist/
+assets/*
+!assets/.gitkeep
+.studio/
+.env*
+.DS_Store
+*.blend*
+
+.venv/
+__pycache__/
+
+# Local catalogs, journals, and migration backups
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+*.bak

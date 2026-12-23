@@ -1,0 +1,22 @@
+[project]
+name = "blender-mcp-studio"
+version = "0.3.0a32"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = ["mcp>=1.26,<2", "pydantic>=2.11,<3", "httpx>=0.27,<1"]
+
+[project.scripts]
+blender-mcp-studio = "blender_mcp_studio.server:main"
+studio-review = "blender_mcp_studio.review:main"
+studio-scan = "blender_mcp_studio.scan_cli:main"
+studio-library = "blender_mcp_studio.library:main"
+studio-scenes = "blender_mcp_studio.scene_cli:main"
+studio-parts = "blender_mcp_studio.parts_cli:main"
+studio-body = "blender_mcp_studio.body_cli:main"
+studio-starter = "blender_mcp_studio.starter:main"
+studio-online = "blender_mcp_studio.online:main"
+studio-save = "blender_mcp_studio.save:main"
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
