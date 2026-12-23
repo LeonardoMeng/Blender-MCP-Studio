@@ -10,10 +10,22 @@ from typing import Any, Literal
 from mcp.server.fastmcp import FastMCP
 from mcp.types import CallToolResult, ImageContent, TextContent, ToolAnnotations
 
-from . import bridge, catalog, core, export, hair as hairs, online, outer, preview, save, starter
+from . import bridge, catalog, core, export, hair as hairs, online, outer, preview, save, shaping, starter
 
 Motion = Literal[(*starter.DATA["motions"], *starter.DATA["faceMotions"])]
-server = FastMCP("blender-mcp-studio", log_level="WARNING")
+INSTRUCTIONS = """Makes characters with a fixed skeleton, ready motions and checks. The form is free.
+
+Every character starts with choose_body, which gives skeleton, weights and proportions. Then choose
+the way that fits the request, and mix both where it helps:
+- A picture to follow, or a design of its own: free shapes. choose_body with visible false, read
+  shaping_guide once, then build everything that is seen with shape_character. You decide on
+  every form and paint every texture. This comes closest to a picture.
+- Something quick or plain, such as extras for a game: ready parts. choose_body, plugins, make_hair
+  and attach_parts take less work and give a simpler look.
+Finish both ways alike: sway for hair, tails and skirts, apply_motion, check_character,
+preview_motion, export_character.
+"""
+server = FastMCP("blender-mcp-studio", instructions=INSTRUCTIONS, log_level="WARNING")
 readonly = ToolAnnotations(readOnlyHint=True, destructiveHint=False)
 lookup = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=True)
 additive = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False)
@@ -155,10 +167,16 @@ async def choose_body(
     name: str,
     parameters: dict[str, float] | None = None,
     colors: dict[Literal["skin", "basewear"], str] | None = None,
+    visible: bool = True,
 ) -> dict[str, Any]:
-    """Start a character from a ready body with skeleton and weights. Do not model one from zero.
+    """Start a character: skeleton, joints, mounts and weights in the wanted proportions.
 
-    A body is only the base: skeleton and body motion, no more. Next, decide from what the user
+    The skeleton is fixed so that every motion, check and export works. The look is free. With
+    visible false the body is only an unseen guide for all this, and you make everything that is
+    seen with shape_character, head and hands included. Choose that for a picture to follow. With
+    visible true the plain body shows, to be dressed with plugins and parts.
+
+    Next, for a visible body, decide from what the user
     wants the character for which plugins to add, see list_character_plugins.
 
     Writes a new .blend named after the character and never replaces one. The open Blender scene
@@ -169,7 +187,59 @@ async def choose_body(
     to 1.2, armLength 0.85 to 1.2, girth 0.85 to 1.25. All bodies share the same bone names (VRM
     humanoid). layout gives the place of every mount and the size of the body, for attach_parts.
     """
-    return await _make(starter.choose_body, body, name, parameters, colors)
+    return await _make(starter.choose_body, body, name, parameters, colors, visible)
+
+
+@server.tool(annotations=readonly)
+async def shaping_guide() -> str:
+    """How to write scripts for shape_character. Read it once before the first script."""
+    return await asyncio.to_thread(shaping.shaping_guide)
+
+
+@server.tool(annotations=additive)
+async def shape_character(
+    character: str,
+    save_as: str | None = None,
+    script: str | None = None,
+    script_files: list[str] | None = None,
+    reference: shaping.Sheet | None = None,
+    arms: float = 0,
+    focus: shaping.Focus | None = None,
+) -> CallToolResult:
+    """Make the visible form of a character with a Python script: any shape, any painted texture.
+
+    Read shaping_guide first. The script gets an object called studio with shapes, paint canvases,
+    joints and the pixels of the reference, and puts parts on the skeleton of a character from
+    choose_body. Parts keep their names: running a script again replaces only the parts it makes,
+    so work in several scripts, such as head, hair, clothes and details. Long scripts are easier
+    to correct as files: give full paths in script_files, which run in order before script.
+
+    reference says where each view lies in the picture and gives its scale. arms is how far the arms
+    hang below the T pose in the picture, in degrees: shapes are made in that pose. The result shows
+    each view with the reference on top, the model at the same scale, and their difference: gray fits,
+    red is missing, blue is too much. On the right the model turned. focus enlarges one place of one
+    view. A script that only prints returns its text,
+    and with focus that place of the picture enlarged. Without save_as nothing is saved.
+
+    The script runs in a separate Blender without network and without access to other files. It
+    cannot touch the open scene or the skeleton. An error names the line and leaves nothing behind.
+    """
+    return _pictured(
+        await _make(shaping.shape_character, character, save_as, script, script_files, reference, arms, focus)
+    )
+
+
+@server.tool(annotations=additive)
+async def compare_character(
+    character: str, reference: shaping.Sheet, arms: float = 0, focus: shaping.Focus | None = None
+) -> CallToolResult:
+    """See the free shapes of a character next to its reference, or one place enlarged with focus.
+
+    Changes nothing. The picture is the same as from shape_character. match is the shared outline
+    from 0 to 1, missing and tooMuch are shares of the reference, color is the mean difference of
+    colors. Numbers do not judge faces and details, so look at the picture.
+    """
+    return _pictured(await _make(shaping.compare_character, character, reference, arms, focus))
 
 
 @server.tool(annotations=readonly)
@@ -245,6 +315,8 @@ async def apply_motion(
 async def attach_parts(character: str, parts: list[outer.Part], save_as: str) -> dict[str, Any]:
     """Add ears, tails, glasses, wings or held items, saved as a new character file.
 
+    Shapes here are simple and have plain colors. For painted or freer ones use shape_character.
+
     For hair use make_hair first, and add here only what it cannot make, such as buns or an ahoge.
     Motions stay on the character: do not apply them again after changing parts.
 
@@ -256,8 +328,8 @@ async def attach_parts(character: str, parts: list[outer.Part], save_as: str) ->
     name is replaced, which is how to correct one. Parts are rigid and follow the mount's bone,
     except tails and named parts with the sway plugin:
     for clothes and shoes install the outfit plugin instead. Place parts with the layout from
-    choose_body or check_character, which has the mounts and the body size in head heights. Do not model eyes, brows or a mouth as parts: the expression
-    plugin makes a face that can move. For a realistic held item, a model from import_online_asset
+    choose_body or check_character, which has the mounts and the body size in head heights. On a visible body leave eyes, brows and mouth to
+    the expression plugin, which makes a face that can move. For a realistic held item, a model from import_online_asset
     can be used, with turn and move to fit it. Call check_character afterwards.
     """
     return await _make(outer.attach_parts, character, parts, save_as)
@@ -268,6 +340,8 @@ async def make_hair(
     character: str, hair: hairs.Hair, save_as: str, reference: list[hairs.View] | None = None
 ) -> CallToolResult:
     """Make or change the hair of a character, saved as a new character file, and see it.
+
+    Quick and in one color per zone. For painted hair close to a picture use shape_character.
 
     Do not name the hairstyle. Look at the picture zone by zone and describe what you see: cap (hair
     on the skull, always there, hides the scalp), bangs, left and right (from the cheek to the

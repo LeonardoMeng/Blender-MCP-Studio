@@ -17,7 +17,7 @@ import _blender_plugins  # noqa: E402
 import _blender_sway  # noqa: E402
 import measures  # noqa: E402
 from _blender_body import (  # noqa: E402
-    activate, assign, character, crossings, curves, head_size, mount, one, repeat, shape,
+    activate, assign, character, crossings, curves, head_size, hide, mount, one, repeat, shape,
 )  # fmt: skip
 
 FPS = 30
@@ -100,6 +100,8 @@ def place(request, target):
     body.name = body.data.name = "Body"
     body["studio_role"] = "body"
     body["studio_standard"] = request["standard"]
+    if not request.get("visible", True):
+        hide(body)
     activate(rig)
     bpy.ops.file.pack_all()
     absent = [i.name for i in bpy.data.images if i.source == "FILE" and not i.packed_file]
@@ -357,6 +359,42 @@ class Contacts:
                 bone = bone.parent
             self.owner.append(bone.name)
         self.worn = None
+        self.soles = {s: [i for i, o in enumerate(self.owner) if o in (s + "Foot", s + "Toes")] for s in ("left", "right")}
+        self.shoes = self.shod(rig) if body.get("studio_hidden") else {}
+
+    def shod(self, rig):
+        """Points of free shapes that move with a foot. They touch the floor instead of the hidden body."""
+        import _blender_outer  # It imports this module too
+
+        out = {}
+        for obj in _blender_outer.shaped():
+            names = {g.index: g.name for g in obj.vertex_groups}
+            for v in obj.data.vertices:
+                bone = names[max(v.groups, key=lambda g: g.weight).group] if v.groups else ""
+                side = next((s for s in self.soles if bone in (s + "Foot", s + "Toes")), None)
+                if side:
+                    out.setdefault(side, {}).setdefault(obj, []).append(v.index)
+        return out
+
+    def feet(self, points):
+        """What touches the floor on each side now. points is the skin from shape."""
+        out, graph, seen = {}, bpy.context.evaluated_depsgraph_get(), {}
+        for side, chosen in self.soles.items():
+            if side not in self.shoes:
+                out[side] = [points[i] for i in chosen]
+                continue
+            out[side] = []
+            for obj, rows in self.shoes[side].items():
+                if obj not in seen:
+                    seen[obj] = shape(obj, graph)[0]
+                out[side] += [seen[obj][i] for i in rows]
+        return out
+
+    def lowest(self, points):
+        """Height of the lowest point above the floor. points is the skin from shape."""
+        inside = {i for side in self.shoes for i in self.soles[side]}
+        worn = [p.z for side, rows in self.feet(points).items() if side in self.shoes for p in rows]
+        return min(min(p.z for i, p in enumerate(points) if i not in inside), *worn, math.inf)
 
     def wear(self, rig):
         """Also keep arms away from hair and other parts on the head. Expects the rest pose."""
@@ -458,14 +496,13 @@ def clear(poser, contacts, legs, frames):
     return frames, used
 
 
-def ground(rig, body, action, count):
+def ground(rig, contacts, action, count):
     """Move the whole clip vertically so its lowest point touches the floor."""
     scene = bpy.context.scene
     lowest = math.inf
     for index in range(count + 1):
         scene.frame_set(index)
-        points, _ = shape(body, bpy.context.evaluated_depsgraph_get())
-        lowest = min(lowest, min(p.z for p in points))
+        lowest = min(lowest, contacts.lowest(contacts.shape()[0]))
     up = Vector((0, 0, -lowest))
     hips = rig.data.bones["hips"]
     local = (rig.matrix_world.to_3x3() @ hips.matrix_local.to_3x3()).inverted() @ up
@@ -491,7 +528,7 @@ def measure(contacts, count):
         first = first or points
         last = points
         travel = max(travel, max((p - q).length for p, q in zip(points, first)))
-        lowest = min(p.z for p in points)
+        lowest = contacts.lowest(points)
         low = min(low, lowest)
         if lowest > AIR * height:
             if air and air[-1][1] == index - 1:
@@ -581,7 +618,7 @@ def move(rig, body, motions, fps, sways):
             frames = _blender_feet.support(poser, contacts, legs, frames)
         action = poser.write(frames, name, loop)
         count = len(frames) - 1
-        offset = ground(rig, body, action, count)
+        offset = ground(rig, contacts, action, count)
         action["studio_source"] = json.dumps(motion["source"])
         out[name] = dict(pack=motion["pack"], loop=loop, frames=count, seconds=count / fps, opened=opened, legsBent=bent, groundOffset=offset)
         out[name] |= measure(contacts, count)

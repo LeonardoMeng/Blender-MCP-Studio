@@ -1,6 +1,6 @@
 # Whale girl: Studio and mcp-for-blender with two prompts
 
-2026-12-23, macOS, Blender 5.3.1. Studio 0.3.0a33 and mcp-for-blender 2.7.0 (latest release that day). A comparison only, nothing was improved. The character sheet, models and pictures are not in this repository because the rights to the character are unclear.
+2026-12-23, macOS, Blender 5.3.1. Studio 0.3.0a33 and mcp-for-blender 2.7.0 (latest release that day). The first part is a comparison only. The [second part](#second-round-free-shapes) repeats it after Studio got [free shapes](SHAPING.md). The character sheet, models and pictures are not in this repository because the rights to the character are unclear.
 
 ## Conclusion
 
@@ -58,3 +58,53 @@ Points worth confirming with the user, judging from these runs: whether animal e
 - A skirt that bends with the legs.
 - Outlines and painted highlights as in the picture.
 - Long side hair, which was shortened to keep the waving hand free.
+
+# Second round: free shapes
+
+Same day, Studio 0.3.0a34 in development, same sheet and same simple prompt, again fresh conversations with one run each. This time only one conversation ran at a time. The mcp-for-blender column repeats its better result from the first round, it was not run again.
+
+## Why Studio was behind
+
+Compared from the tool calls of the four conversations above:
+
+- **No free modeling.** Studio offered fixed parts, and its tool descriptions told the client not to model. The other conversations wrote their own meshes.
+- **No painted textures.** Eyes, hair gradient, apron picture and skirt pattern need them. Studio had plain colors.
+- **No comparison of the whole character with the picture.** Only hair could be compared. The other conversations measured the sheet and looked at both side by side.
+- **No outlines, and a rigid skirt.**
+
+## Did the base body hold the AI back?
+
+One run had to keep the visible base body with its head, face, ears and hands, and was free in everything else. It scored the same as the runs without a visible body. **So the base body was not the main cause. The missing free shapes and textures were.** The base body still costs something: round hands without outlines and a fixed side profile of the face.
+
+## Whale girl
+
+| | Studio before | mcp-for-blender | Studio, body kept | Studio, free, run 1 | Studio, free, run 2 |
+|---|---|---|---|---|---|
+| Time | 7:50 | 12:45 | 13:07 | 18:53 | 15:55 |
+| Overlap | 0.878 | 0.901 | 0.923 | 0.922 | 0.921 |
+| Color difference | 15.1 | 12.9 | 11.9 | 11.4 | 11.8 |
+| Triangles | 117,000 | 280,000 | 146,000 | 157,000 | 151,000 |
+
+Run 1 met several faults of the new tool, which were fixed before run 2. The kept-body run lies between them.
+
+## A second character
+
+A fox ranger boy, drawn for this test, with short hair, trousers, a bag and one large tail. Both tools got the same sheet and prompt.
+
+| | mcp-for-blender | Studio, free |
+|---|---|---|
+| Time | 8:56 | 7:24 |
+| Overlap | 0.788 | 0.791 |
+| Color difference | 17.9 | 13.1 |
+| Triangles | 138,000 | 126,000 |
+
+**This is a draw, not a win.** The outlines match equally well. Studio is closer in color, but the color value depends on the light of the test picture: mcp-for-blender made brighter materials, and by eye its face is cleaner while the Studio face looks grey in the shade. The first frame of the walk differs too, with the arms further out in Studio.
+
+## What is better now, and what is not
+
+- Better than mcp-for-blender in these runs: outline and color of the whale girl, about half of its triangles there, hair, skirt and tail that swing, and automatic checks of motions and files.
+- Equal: the fox.
+- Not better: time on the whale girl, grey shade on faces, eyes covered by side hair in the side view, arms held wide in the walk, and no blinking on painted faces.
+- Shoes sank up to 2% of the height into the floor while walking in these files. That was fixed afterwards and checked by applying the motions again to both characters. The runs were not repeated.
+
+One or two runs per case show a direction, not a reliable average.

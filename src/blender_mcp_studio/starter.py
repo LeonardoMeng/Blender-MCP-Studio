@@ -159,12 +159,12 @@ def _run(mode, request, target, *, blend=None, binary=None, timeout=300, worker=
         return result
 
 
-def choose_body(kind, name, parameters=None, colors=None, *, binary=None):
+def choose_body(kind, name, parameters=None, colors=None, visible=True, *, binary=None):
     if kind not in DATA["bodies"]:
         raise ValueError(f"Unknown body {kind}. Choose from {', '.join(DATA['bodies'])}")
     info, target = DATA["bodies"][kind], _character(name, new=True)
     if kind == "chibi":
-        made = body_cli.build(target, parameters, colors, binary=binary)
+        made = body_cli.build(target, parameters, colors, visible=visible, binary=binary)
         result = dict(height=made["parameters"]["height"], standard=made["standard"])
         result |= {k: made[k] for k in ("parameters", "vertices", "faces", "bones", "mounts", "colors", "layout")}
     else:
@@ -177,6 +177,7 @@ def choose_body(kind, name, parameters=None, colors=None, *, binary=None):
             bones=bones(info["rig"]),
             mounts=mounts(info["rig"]),
             standard=standard,
+            visible=visible,
         )
         result = _run("body", request, target, binary=binary) | dict(
             standard=standard,
@@ -186,7 +187,7 @@ def choose_body(kind, name, parameters=None, colors=None, *, binary=None):
         capabilities=plugins.DATA["bodies"][kind],
         plugins=[p for p in plugins.DATA["plugins"] if not plugins.refusal(p, kind)],
     )
-    return dict(character=name, file=str(target), body=kind, note=info["note"]) | able | result
+    return dict(character=name, file=str(target), body=kind, visible=visible, note=info["note"]) | able | result
 
 
 def list_plugins(character=None, *, binary=None):

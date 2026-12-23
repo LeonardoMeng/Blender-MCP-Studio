@@ -138,6 +138,8 @@ def place(data):
     body["studio_role"] = "body"
     body["studio_standard"] = data["standard"]
     body["studio_parameters"] = json.dumps(data["parameters"])
+    if not data.get("visible", True):
+        hide(body)
     bpy.context.view_layer.update()
     return rig, body
 
@@ -192,6 +194,11 @@ def turned(rig, moves):
         done.append(name)
     bpy.context.view_layer.update()
     return done
+
+
+def hide(body):
+    """Keep a base body only for motions, contacts and weights. It stays in the scene, but not in pictures."""
+    body.hide_render, body.display_type, body["studio_hidden"] = True, "WIRE", True
 
 
 def pct(values, q):

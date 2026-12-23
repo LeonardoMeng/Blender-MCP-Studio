@@ -16,6 +16,7 @@ import _blender_sway  # noqa: E402
 import swing  # noqa: E402
 import vrm  # noqa: E402
 from _blender_body import assign, character, curves, head_size  # noqa: E402
+from _blender_outer import OUTLINE  # noqa: E402
 
 FRAMES = 5  # Moments compared in each motion
 POINTS = 1200  # Points compared on each object
@@ -45,6 +46,24 @@ def still(rig, keys):
         bone.matrix_basis.identity()
     for key in keys.key_blocks[1:] if keys else []:
         key.value = 0
+
+
+def drawn(objects):
+    """Turn outlines into faces of their own. Exporters take no modifiers besides the skeleton."""
+    for obj in objects:
+        shell = obj.modifiers.get(OUTLINE)
+        if not shell:
+            continue
+        others = [m for m in obj.modifiers if m != shell and m.show_viewport]
+        for item in others:
+            item.show_viewport = False
+        graph = bpy.context.evaluated_depsgraph_get()
+        mesh = bpy.data.meshes.new_from_object(obj.evaluated_get(graph), preserve_all_data_layers=True, depsgraph=graph)
+        for item in others:
+            item.show_viewport = True
+        obj.modifiers.remove(shell)
+        obj.data = mesh
+    bpy.context.view_layer.update()
 
 
 def points(objects):
@@ -198,7 +217,7 @@ def write(path, rig, keys, body, face, moving):
             track.mute = True
     for obj in bpy.context.view_layer.objects:
         obj.select_set(False)
-    for obj in (rig, *rig.children_recursive):
+    for obj in (rig, *(o for o in rig.children_recursive if not (o.type == "MESH" and o.hide_render))):
         obj.hide_set(False)
         obj.hide_viewport = obj.hide_select = False
         obj.select_set(True)
@@ -229,14 +248,19 @@ def export(request, target):
         (r["name"], r["plays"], [round(r["first"] + (r["last"] - r["first"]) * i / (FRAMES - 1)) for i in range(FRAMES)])
         for r in rows
     ] if moving else []  # fmt: skip
-    objects = [o for o in rig.children_recursive if o.type == "MESH" and o.data.polygons]
-    left = [o.name for o in scene.objects if o.type == "MESH" and o not in objects]
+    objects = [o for o in rig.children_recursive if o.type == "MESH" and o.data.polygons and not o.hide_render]
+    left = [o.name for o in scene.objects if o.type == "MESH" and o not in objects and o != body]
+    if not any(m.type == "ARMATURE" for o in objects for m in o.modifiers):
+        return dict(problem="Nothing visible bends with the skeleton, so there is nothing to animate")
+    drawn(objects)
     # Meshes are named after their objects, which also tells them apart after loading.
     own = [o for o in objects if o.data.users == 1]
     for obj in own:
         obj.data.name = "studio export"
     for obj in own:
         obj.data.name = obj.name
+    still(rig, keys)
+    skin = points([body])[body.name]
     before = list(moments(rig, keys, checked, objects))
     materials = looks(objects)
     chains = springs(rig, body) if not moving else []
@@ -246,7 +270,7 @@ def export(request, target):
          for o in objects if o.get("studio_role") == "part"],
         {a.name: json.loads(a["studio_source"]) for a in moves if a.get("studio_source")} if moving else {},
     )  # fmt: skip
-    height = max(p.z for p in before[0][1][body.name]) - min(p.z for p in before[0][1][body.name])
+    height = max(p.z for p in skin) - min(p.z for p in skin)
     made = Path(target).with_suffix(".glb")
     write(made, rig, keys, moves, faces, moving)
     tree, rest = vrm.unpack(made.read_bytes())

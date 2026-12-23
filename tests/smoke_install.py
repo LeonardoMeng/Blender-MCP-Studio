@@ -103,6 +103,9 @@ async def smoke(root):
                 "search_assets",
                 "view_component",
                 "choose_body",
+                "shaping_guide",
+                "shape_character",
+                "compare_character",
                 "list_motions",
                 "apply_motion",
                 "attach_parts",
@@ -120,11 +123,13 @@ async def smoke(root):
             added = {t.name for t in tools if not t.annotations.readOnlyHint}
             assert added == {t.name for t in tools} - {
                 "scene_summary", "studio_status", "inspect_glb", "search_assets", "view_component",
-                "list_character_plugins", "list_motions", "search_online_assets",
+                "list_character_plugins", "list_motions", "search_online_assets", "shaping_guide",
             }  # fmt: skip
             assert not any(t.annotations.destructiveHint for t in tools)
             assert (await client.call_tool("scene_summary", {})).isError
             assert (await client.call_tool("inspect_glb", {"file": "../x.glb"})).isError
+            guide = await client.call_tool("shaping_guide", {})
+            assert "studio.part" in guide.content[0].text
             empty = await client.call_tool("search_assets", {"query": "剑"})
             assert not empty.isError and empty.structuredContent["total"] == 0, empty
             assert not (root / "missing.db").exists()

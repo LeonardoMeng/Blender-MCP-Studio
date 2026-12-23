@@ -8,7 +8,7 @@ The two have different aims. mcp-for-blender lets an AI write Python in the Blen
 
 | mcp-for-blender | Studio today | Later |
 |---|---|---|
-| execute_blender_code: runs any Python in the open Blender | No. Studio only runs fixed scripts from its repository | Use it together with mcp-for-blender when needed |
+| execute_blender_code: runs any Python in the open Blender | Not in the open Blender. Since 0.3.0a34 shape_character runs [scripts for character shapes](SHAPING.md) in a locked background process | Use it together with mcp-for-blender for scenes |
 | get_scene_info: reads the open scene | Partly. scene_summary passes on to an mcp-for-blender that the user configures and only returns a summary | |
 | look: viewport, camera, several angles and animation strips, as solid, wireframe, X-ray, rendered and more | Partly. check_character gives four views, preview_motion gives a motion strip and measures sliding and intersections. Only character files, not the open window, in a fixed style | |
 | search_assets, import_asset: Poly Haven | Yes. search_online_assets and import_online_asset, with source and license recorded automatically | |

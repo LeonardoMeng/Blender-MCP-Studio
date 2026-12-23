@@ -105,6 +105,8 @@ def blend(rows):
         for bone, value in row.items():
             if weight * value > 1e-4:
                 out[bone] = out.get(bone, 0) + weight * value
+    # Games and exported files take four bones per point.
+    out = dict(sorted(out.items(), key=lambda row: -row[1])[:4])
     total = sum(out.values())
     return {bone: value / total for bone, value in out.items()}
 
@@ -131,7 +133,8 @@ def sheet(name, obj, lines, count, unit, chin, anchor, middle):
     turn = lambda p: math.degrees(math.atan2(p.x - middle.x, -(p.y - middle.y))) % 360  # noqa: E731
     if name == "right":
         turn = lambda p: math.degrees(math.atan2(-(p.x - middle.x), -(p.y - middle.y))) % 360  # noqa: E731
-    top, low = chin + START * unit, min(p.z for line in lines for p in line)
+    low, high = (f(p.z for line in lines for p in line) for f in (min, max))
+    top = min(chin + START * unit, high)
     size = bones_for("hair", (top - low) / unit)
     where = [turn(min(line, key=lambda p: abs(p.z - top))) for line in lines]
     first, last = min(where), max(where)
@@ -296,6 +299,58 @@ def hem(obj):
     return chains, weights
 
 
+def cloth(objects, rig, unit):
+    """One ring of chains for all free shapes that hang from the hips: skirt, petticoat, apron."""
+    if not objects:
+        return []
+    around, size = SKIRT
+    spots = {o: [o.matrix_world @ v.co for v in o.data.vertices] for o in objects}
+    top = max(o["studio_hang"] for o in objects)
+    low = min(p.z for row in spots.values() for p in row)
+    if top - low < 0.1 * unit:
+        return []
+    home = rig.matrix_world @ rig.data.bones["hips"].head_local
+    turn = lambda p: math.atan2(p.x - home.x, -(p.y - home.y)) / math.tau * around % around  # noqa: E731
+    levels = [top + (low - top) * i / size for i in range(size + 1)]
+    reach = [[0.0] * around for _ in levels]
+    for p in (p for row in spots.values() for p in row if p.z <= top + 0.05 * unit):
+        i = min(size, max(0, round((top - p.z) / (top - low) * size)))
+        k = round(turn(p)) % around
+        reach[i][k] = max(reach[i][k], math.hypot(p.x - home.x, p.y - home.y))
+    for i, row in enumerate(reach):
+        known = [r for r in row if r] or [0.1 * unit]
+        reach[i] = [r or sum(known) / len(known) for r in row]
+    chains = []
+    for k in range(around):
+        a = math.tau * k / around
+        points = [Vector((home.x + math.sin(a) * reach[i][k], home.y - math.cos(a) * reach[i][k], z)) for i, z in enumerate(levels)]
+        side = 0.5 + 0.5 * math.sin(a)
+        carry = [{"hips": 1.0}]
+        for i in range(1, size + 1):
+            leg = 0.5 * i / size
+            carry.append({"hips": 1 - leg, "leftUpperLeg": leg * side, "rightUpperLeg": leg * (1 - side)})
+        chains.append(Chain(f"skirt_{k + 1}", "skirt", points, carry))
+
+    def hangs(p, old):
+        s = (top - p.z) / (top - low) * size
+        if s <= 0:
+            return old
+        k, t = divmod(turn(p), 1)
+        pair = chains[int(k) % around], chains[(int(k) + 1) % around]
+        new = blend([(1 - t, shares(pair[0], s, "hips")), (t, shares(pair[1], s, "hips"))])
+        mix = min(1.0, s / size * 5)
+        return blend([(mix, new), (1 - mix, old)])
+
+    rows = []
+    for obj in objects:
+        labels = {g.index: g.name for g in obj.vertex_groups}
+        carry = [{labels[g.group]: g.weight for g in v.groups if g.weight > 0} for v in obj.data.vertices]
+        obj["studio_weights"] = json.dumps(carry)
+        weigh = [lambda p=p, old=old: hangs(p, old) for p, old in zip(spots[obj], carry)]
+        rows.append((obj, "skirt", [] if rows else chains, weigh))
+    return rows
+
+
 # Building
 
 
@@ -374,7 +429,7 @@ def plan(rig, body, extra):
     points, _ = shape(body, bpy.context.evaluated_depsgraph_get())
     unit = head_size(rig, points)
     chin, places = max(p.z for p in points) - unit, mounts(rig)
-    rows, still, names = [], [], set()
+    rows, still, names, locks = [], [], set(), {}
     for obj in outer():
         zone, name = obj.get("studio_hair"), obj["studio_part"]
         names.add(name.lower())
@@ -384,7 +439,9 @@ def plan(rig, body, extra):
             continue
         if zone:
             lines = [[obj.matrix_world @ (Vector(p) * unit) for p in line] for line in json.loads(obj["studio_strands"])]
-            if zone == "tails":
+            if obj.get("studio_shaped") and zone in ("left", "right", "back"):
+                locks.setdefault(zone, []).append((obj, lines, anchor))  # Free locks of a zone hang together
+            elif zone == "tails":
                 rows.append((obj, name, *bundle(obj, lines, unit, anchor)))
             elif zone == "bangs" or min(p.z for line in lines for p in line) > chin - HANGS * unit:
                 still.append(dict(part=name, why="short enough to simply follow the head"))
@@ -399,11 +456,21 @@ def plan(rig, body, extra):
                 rows.append((obj, name, chains, weigh))
             else:
                 still.append(dict(part=name, why="too short or too round to have a length that bends"))
+    for zone, found in locks.items():
+        lines = [line for _, more, _ in found for line in more]
+        if min(p.z for line in lines for p in line) > chin - HANGS * unit:
+            still.append(dict(part=f"hair {zone}", why="short enough to simply follow the head"))
+            continue
+        obj, _, anchor = found[0]
+        chains, weigh = sheet(zone, obj, lines, BACK if zone == "back" else 1, unit, chin, anchor, obj.matrix_world.translation)
+        rows += [(o, f"hair {zone}", [] if i else chains, weigh) for i, (o, _, _) in enumerate(found)]
     for obj in bpy.context.scene.objects:
         if obj.get("studio_role") == "garment" and falls(obj):
             chains, weigh = hem(obj)
             if chains:
                 rows.append((obj, "skirt", chains, weigh))
+    hanging = [o for o in bpy.context.scene.objects if o.get("studio_role") == "made" and o.get("studio_hang")]
+    rows += cloth(hanging, rig, unit)
     return rows, still, sorted(set(extra) - names), unit
 
 

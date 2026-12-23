@@ -24,14 +24,14 @@ def _blender(mode, request, target, work, *, blend=None, binary=None, timeout=12
     background._run(binary, args, work, lambda: True, time.monotonic() + timeout)
 
 
-def build(target, values=None, colors=None, *, binary=None):
+def build(target, values=None, colors=None, *, visible=True, binary=None):
     """Write a new .blend. An existing file is never replaced."""
     target = Path(target).absolute()
     if target.suffix.lower() != ".blend":
         raise ValueError("Expected a .blend output path")
     if target.exists():
         raise FileExistsError(f"{target} already exists")
-    data = body.build(values, colors)
+    data = body.build(values, colors) | dict(visible=visible)
     with tempfile.TemporaryDirectory(prefix="studio-body-") as tmp:
         work = Path(tmp).resolve()
         _blender("build", data, work / "body.blend", work, binary=binary)

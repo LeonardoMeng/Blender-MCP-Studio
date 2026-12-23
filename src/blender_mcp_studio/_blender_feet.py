@@ -135,14 +135,11 @@ class Legs:
 
 def look(poser, contacts, frames):
     """Real positions of the skin of both feet on every frame."""
-    feet = {
-        s: [i for i, o in enumerate(contacts.owner) if o in (s + "Foot", s + "Toes")] for s in SIDES
-    }
     out = []
     for frame in frames:
         poser.show(frame)
         skin, _ = contacts.shape()
-        out.append({s: [skin[i] for i in points] for s, points in feet.items()})
+        out.append(contacts.feet(skin))
     return out
 
 
@@ -324,7 +321,7 @@ def support(poser, contacts, legs, frames):
         for frame in frames:
             poser.show(frame)
             skin = contacts.shape()[0]
-            low = min(p.z for i, p in enumerate(skin) if not (frame["lying"] and i in both))
+            low = min(p.z for i, p in enumerate(skin) if i not in both) if frame["lying"] else contacts.lowest(skin)
             up = Vector((0, 0, -low)) if low < 0 or frame["lying"] or frame["low"] <= 2 * SLACK else None
             ups.append(up)
             for side in SIDES:

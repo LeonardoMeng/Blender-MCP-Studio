@@ -76,7 +76,7 @@ def options(uid, values=None):
             if value not in choices:
                 raise ValueError(f"{name} must be one of: {', '.join(choices)}")
         elif known[name].get("text"):
-            if not isinstance(value, str) or not 0 < len(value) <= 200:
+            if not isinstance(value, str) or not 0 < len(value) <= 600:
                 raise ValueError(f"{name} must be a short text")
         elif value == "none" and known[name].get("optional"):
             continue

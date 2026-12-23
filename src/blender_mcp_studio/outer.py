@@ -240,8 +240,11 @@ def _info(motion):
     return starter.DATA["motionInfo"].get(motion, {})
 
 
-def judge(rows):
-    """Problems to fix and warnings to look at, one per part and fault, each with a way to fix it."""
+def judge(rows, hidden=False):
+    """Problems to fix and warnings to look at, one per part and fault, each with a way to fix it.
+
+    A hidden base body only stands in for free shapes, so touching it is worth a look but no fault.
+    """
     problems, warnings = [], []
 
     def add(found, row, check, detail, fix, **more):
@@ -259,7 +262,7 @@ def judge(rows):
                 f"One piece floats {piece['gap']:.2f} head heights off the nearest surface, centered at {piece['center']}",
                 "Add move to the coordinates of this piece, then attach the part again under the same name", move=piece["move"],
             )  # fmt: skip
-        if row["buried"] > LIMITS["buried"]:
+        if row["buried"] > LIMITS["buried"] and not hidden:
             add(
                 problems, row, "buried", f"{row['buried']:.0%} of the vertices are buried in the body and hardly visible",
                 "Move it outwards or make it larger, then attach it again under the same name",
@@ -295,8 +298,21 @@ def judge(rows):
             detail, fix = detail + ". This motion is not made for held items", "games usually put away or hide a held item during this motion. If it has to stay in the hand, shorten it or turn it"
         if real and lying:  # Someone who falls or rolls lies on hair and tail
             detail, fix = detail + ". The character lies down or rolls in this motion, so parts underneath sink into the floor", "usually hard to notice. Judge with preview_motion, and tell the user if it is obvious"
-        add(problems if real and not lying and not held else warnings, row, check, detail, fix[0].upper() + fix[1:], where=places)
+        unseen = hidden and check == "crossing"
+        add(problems if real and not lying and not held and not unseen else warnings, row, check, detail, fix[0].upper() + fix[1:], where=places)
     return problems, warnings
+
+
+def formed(rows):
+    """Faults of free shapes that bend with the skeleton."""
+    found, again = [], "Correct the script and run it again with shape_character"
+    for row in rows:
+        if row["unweighted"]:
+            detail = f"{row['unweighted']} points follow no bone and stay behind when the character moves"
+            found.append(dict(check="weights", part=row["name"], detail=detail, fix=again))
+        if row["lowest"] < LIMITS["lowest"]:
+            found.append(dict(check="floor", part=row["name"], detail=f"Rest pose: {-row['lowest']:.2f} head heights below the floor", fix=again))
+    return found
 
 
 def bald(found):
@@ -349,8 +365,8 @@ def check_character(character, *, binary=None):
             problems.append(dict(check=row["check"], part=None, detail=detail, fix=fix))
     for row in plugins.judge(data["plugins"]):
         problems.append(dict(check=row["check"], part=None) | row)
-    faults, warnings = judge(data["parts"])
-    problems += faults
+    faults, warnings = judge(data["parts"], data["hidden"])
+    problems += faults + formed(data["shaped"])
     warnings += bald(data["scalp"])
     return dict(
         character=character,
@@ -363,6 +379,7 @@ def check_character(character, *, binary=None):
             {k: r[k] for k in ("name", "object", "mount", "vertices", "faces", "size")}
             for r in data["parts"]
         ],
+        shaped=[{k: r[k] for k in ("name", "object", "faces")} for r in data["shaped"]],
         layout=data["layout"],
         motions=data["motions"],
         faceMotion=data["faceMotion"],

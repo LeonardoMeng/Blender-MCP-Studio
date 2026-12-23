@@ -88,10 +88,6 @@ class Watch:
         self.contacts = Contacts(rig, body)
         rest = self.contacts.rest
         self.height, self.unit = max(p.z for p in rest), head_size(rig, rest)
-        self.feet = {
-            s: [i for i, o in enumerate(self.contacts.owner) if o in (s + "Foot", s + "Toes")]
-            for s in ("left", "right")
-        }
         self.parts = {o: [tuple(f.vertices) for f in o.data.polygons] for o in outer() if o.data.polygons}
         rig.data.pose_position = "REST"
         bpy.context.view_layer.update()
@@ -124,14 +120,17 @@ class Watch:
         return out
 
     def step(self, before, after):
-        """Mean horizontal move of the foot points that stay on the floor, per foot."""
+        """Mean horizontal move of the foot points that stay on the floor, per foot.
+
+        Each moment is given by its feet and its lowest height, see Contacts.
+        """
         out, reach = {}, TOUCH * self.height
-        low, lower = (min(p.z for p in points) for points in (before, after))
+        (feet, low), (now, lower) = before, after
         if min(low, lower) > AIR * self.height:
-            return dict.fromkeys(self.feet)
-        for side, points in self.feet.items():
-            down = [i for i in points if before[i].z < low + reach and after[i].z < lower + reach]
-            moves = [after[i] - before[i] for i in down]
+            return dict.fromkeys(feet)
+        for side, points in feet.items():
+            down = [(p, q) for p, q in zip(points, now[side]) if p.z < low + reach and q.z < lower + reach]
+            moves = [q - p for p, q in down]
             out[side] = [sum(m[k] for m in moves) / len(moves) / self.height for k in (0, 1)] if down else None
         return out
 
@@ -170,15 +169,17 @@ def preview(request, target):
     focus = request["focus"] or ("head" if on_face else "body")
 
     # Feet need the whole motion, contacts of the body only the frames that are asked for.
-    steps, hits, shut, before, lowest = [], {}, {}, None, dict.fromkeys(watch.feet, math.inf)
+    steps, hits, shut, before, lowest = [], {}, {}, None, dict.fromkeys(watch.contacts.soles, math.inf)
     for frame in range(start, end + 1) if on_face else range(first, final + 1):
         scene.frame_set(frame)
         skin, _ = watch.contacts.shape()
+        feet = watch.contacts.feet(skin)
+        moment = feet, watch.contacts.lowest(skin)
         if before:
-            steps.append(watch.step(before, skin))
-        before = skin
-        for side, points in watch.feet.items():
-            lowest[side] = min(lowest[side], min(skin[i].z for i in points) / watch.height)
+            steps.append(watch.step(before, moment))
+        before = moment
+        for side, points in feet.items():
+            lowest[side] = min(lowest[side], min(p.z for p in points) / watch.height)
         if start <= frame <= end:
             hits[frame] = watch.hits(skin)
             if on_face:
@@ -219,7 +220,7 @@ def draw(target, rig, watch, frames, focus, speed, hits, first):
         scene.frame_set(frame)
         corners += bounds()
         skin, _ = watch.contacts.shape()
-        soles += [skin[i] for points in watch.feet.values() for i in points]
+        soles += [p for points in watch.contacts.feet(skin).values() for p in points]
     low, high = (Vector(f(p[i] for p in corners) for i in range(3)) for f in (min, max))
     low.z = min(low.z, -0.04 * height)  # Leaves room for the ruler
     middle = (low + high) / 2

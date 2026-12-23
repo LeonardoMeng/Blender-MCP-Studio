@@ -45,7 +45,7 @@ def judge(data):
         where = f"in frames {where}, worst in frame {worst['frame']}"
         if part:
             detail = f"{worst['share']:.0%} of the faces of {part} pass through {', '.join(worst['bones'])} {where}"
-            fix = "Shorten, thin or move the section nearby, then replace the part under the same name with attach_parts"
+            fix = "Shorten, thin or move the section nearby, then make the part again under the same name with the tool that made it"
         else:
             detail = f"Body parts {' and '.join(worst['bones'])} pass through each other {where}"
             fix = "Apply this motion again with apply_motion, which opens arms and legs where it can. If the fault remains, tell the user"

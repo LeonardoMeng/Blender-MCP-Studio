@@ -75,6 +75,8 @@ def export_character(character, format="glb", save_as=None, author=None, *, bina
         raise ValueError(f"{target.name} already exists. Choose another save_as")
 
     def accept(made):
+        if "problem" in made:
+            raise ValueError(f"{made['problem']}. Nothing was written")
         faults = judge(made)
         if faults:
             raise ValueError(f"The exported file does not match the character, nothing was written. {'; '.join(faults)}")

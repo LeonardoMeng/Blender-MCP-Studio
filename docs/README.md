@@ -10,6 +10,7 @@ Changing something? Read the [rules for contributors](../AGENTS.md).
 | [Asset library](ASSET_LIBRARY.md) | Choosing the folder for your assets, its layout, sharing it with Git LFS |
 | [Bodies and motions](STARTER.md) | Choosing a body, installing packs, applying motions |
 | [Game motions](GAME_MOTIONS.md) | Run, jump, punch, slash, hit, roll and death |
+| [Free shapes](SHAPING.md) | Following a picture with shaping scripts, and how scripts are locked in |
 | [Character plugins](PLUGINS.md) | Expressions, clothes and sway |
 | [Hair](HAIR.md) | Making hair by zones and comparing it with a picture |
 | [Parts, checks and library requests](OUTER_PARTS.md) | Ears, tails and held items, checking a character, saving it |
@@ -45,6 +46,7 @@ Commands that write to the library back up an older database in the same folder 
 - [Technical design](ARCHITECTURE.md), [architecture principles](ARCHITECTURE_PRINCIPLES.md), [domain model](DOMAIN_MODEL.md) and [extension mechanism](EXTENSIONS.md)
 - [Assembly presets](ASSEMBLY_PRESETS.md) and [public asset registry](REGISTRY.md) (planned)
 - [Comparison with mcp-for-blender](UPSTREAM_COMPARISON.md)
+- [Whale girl and fox: tests against mcp-for-blender](WHALE_GIRL_COMPARISON.md)
 
 ## Stage records
 

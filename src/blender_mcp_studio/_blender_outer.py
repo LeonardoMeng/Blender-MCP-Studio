@@ -22,6 +22,7 @@ from _blender_motion import Contacts, load, region  # noqa: E402
 VIEWS = (0, 40, 90, 180)  # Degrees around the character: front, front left, left, back
 VIEW_SIZE = (420, 560)
 EXPOSURE = 0.75
+OUTLINE = "Studio outline"  # Modifier of the dark shell around free shapes
 UPRIGHT = Matrix.Rotation(math.radians(90), 4, "X")
 FACES = (None, "blink", "happy", "angry", "sad", "surprised")  # Close-ups below the four views
 
@@ -47,6 +48,11 @@ def carrier(obj):
 
 def outer():
     return [o for o in bpy.context.scene.objects if o.get("studio_role") == "part"]
+
+
+def shaped():
+    """Free shapes that bend with the skeleton."""
+    return [o for o in bpy.context.scene.objects if o.get("studio_role") == "made"]
 
 
 # Attaching
@@ -223,9 +229,9 @@ class Piece:
         return None if inside(tree, self.points[0]) else best
 
 
-def floating(pieces, tree, limit):
+def floating(pieces, trees, limit):
     """Pieces that touch neither the body nor another piece that does, with the way to the nearest."""
-    loose, trees, ways, found = list(pieces), [tree], {}, True
+    loose, ways, found = list(pieces), {}, True
     while loose and found:
         found = []
         for piece in loose:
@@ -300,7 +306,18 @@ def inspect(request, target):
     home = {o: spots.get(o["studio_mount"], Vector()) for o in parts}
     rows, known = {}, {}
     pieces = [Piece(o, placed[o], faces) for o in parts for faces in islands(o)]
-    loose = floating(pieces, tree, request["gap"] * unit)
+    graph = bpy.context.evaluated_depsgraph_get()
+    worn = {o: shape(o, graph) for o in shaped() if o.data.polygons}
+    # A part may also sit on a free shape, which can be larger than the base body.
+    loose = floating(pieces, [tree, *(BVHTree.FromPolygons(*w) for w in worn.values())], request["gap"] * unit)
+    bones = set(rig.data.bones.keys())
+    made = [
+        dict(
+            name=o["studio_part"], object=o.name, faces=len(o.data.polygons), lowest=min(p.z for p in points) / unit,
+            unweighted=sum(not any(g.weight > 1e-4 and o.vertex_groups[g.group].name in bones for g in v.groups) for v in o.data.vertices),
+        )
+        for o, (points, _) in worn.items()
+    ]  # fmt: skip
     for obj in parts:
         size = [max(p[i] for p in placed[obj]) - min(p[i] for p in placed[obj]) for i in range(3)]
         first, known[obj] = moment(obj, "rest", "rest", None)
@@ -355,7 +372,7 @@ def inspect(request, target):
         import _blender_hair  # It imports this module too
 
         worn = [o for o in parts if _blender_hair.zone_of(o)]
-        if worn:
+        if worn and not body.hide_render:
             rig.data.pose_position = "REST"
             bpy.context.view_layer.update()
             bare = _blender_hair.scalp(_blender_hair.Head(rig, body), worn)
@@ -364,7 +381,7 @@ def inspect(request, target):
     draw(target, height, rig, unit)
     state = _blender_plugins.state(body, request["names"])
     return dict(
-        body=facts, layout=layout, parts=list(rows.values()), motions=[a.name for a in motions],
+        body=facts, hidden=bool(body.hide_render), shaped=made, layout=layout, parts=list(rows.values()), motions=[a.name for a in motions],
         motionSources={a.name: json.loads(a["studio_source"]) for a in motions if a.get("studio_source")},
         plugins=plugins, state=state, scalp=bare, faceMotion=_blender_face.playing(),
     )  # fmt: skip
@@ -387,6 +404,9 @@ class Studio:
         scene.view_settings.view_transform = "Standard"
         # The studio light alone shows every color too dark to compare it with a reference.
         scene.view_settings.exposure = EXPOSURE
+        for obj in scene.objects:
+            for shell in [m for m in obj.modifiers if m.name == OUTLINE]:
+                shell.show_render = False  # These plain pictures do not tell front from back, so it would cover all
         shading = scene.display.shading
         shading.light, shading.color_type = "STUDIO", "TEXTURE"
         shading.show_cavity = True
