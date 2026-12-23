@@ -13,12 +13,14 @@ import tempfile
 import time
 import zipfile
 
-from . import background, body, body_cli, core, face, plugins
+from . import background, body, body_cli, core, face, plugins, quadruped
 
 DATA = json.loads(Path(__file__).with_name("starter.json").read_text(encoding="utf-8"))
 WORKER = Path(__file__).with_name("_blender_motion.py").resolve()
 PLUGIN_WORKER = Path(__file__).with_name("_blender_plugins.py").resolve()
 # Set from the starter set itself, to catch obvious faults. Not a rating of the animation.
+BODIES = {k: v["note"] for k, v in DATA["bodies"].items()} | quadruped.STANDARD["notes"]
+MOTIONS = tuple(dict.fromkeys([*DATA["motions"], *quadruped.MOTIONS, *DATA["faceMotions"]]))
 LIMITS = dict(lowest=-0.01, loopGap=0.02, travel=0.005, crossingFaces=0.005, opened=40)
 
 
@@ -160,10 +162,12 @@ def _run(mode, request, target, *, blend=None, binary=None, timeout=300, worker=
 
 
 def choose_body(kind, name, parameters=None, colors=None, visible=True, *, binary=None):
-    if kind not in DATA["bodies"]:
-        raise ValueError(f"Unknown body {kind}. Choose from {', '.join(DATA['bodies'])}")
-    info, target = DATA["bodies"][kind], _character(name, new=True)
-    if kind == "chibi":
+    if kind not in BODIES:
+        raise ValueError(f"Unknown body {kind}. Choose from {', '.join(BODIES)}")
+    info, target = DATA["bodies"].get(kind), _character(name, new=True)
+    if kind in quadruped.KINDS:
+        result = quadruped.build(target, kind, parameters, colors, visible=visible, binary=binary)
+    elif kind == "chibi":
         made = body_cli.build(target, parameters, colors, visible=visible, binary=binary)
         result = dict(height=made["parameters"]["height"], standard=made["standard"])
         result |= {k: made[k] for k in ("parameters", "vertices", "faces", "bones", "mounts", "colors", "layout")}
@@ -187,7 +191,7 @@ def choose_body(kind, name, parameters=None, colors=None, visible=True, *, binar
         capabilities=plugins.DATA["bodies"][kind],
         plugins=[p for p in plugins.DATA["plugins"] if not plugins.refusal(p, kind)],
     )
-    return dict(character=name, file=str(target), body=kind, visible=visible, note=info["note"]) | able | result
+    return dict(character=name, file=str(target), body=kind, visible=visible, note=BODIES[kind]) | able | result
 
 
 def list_plugins(character=None, *, binary=None):
@@ -247,15 +251,17 @@ def list_motions():
     ready, rows = installed(), []
     for name, clips in DATA["motions"].items():
         info, packs = DATA["motionInfo"][name], sorted({c[0] for c in clips.values()})
-        row = dict(motion=name, plays="body", loop=info["loop"], use=info["use"], needs=DATA["needs"][name])
+        row = dict(motion=name, plays="body", loop=info["loop"], use=info["use"], needs=DATA["needs"][name], bodies=list(DATA["bodies"]))
         if "holds" in info:
             row["holds"] = info["holds"]
         lacking = [DATA["packs"][p]["url"] for p in packs if not ready[p]]
         rows.append(row | dict(installed=not lacking) | (dict(missingPacks=lacking) if lacking else {}))
     for name, spec in DATA["faceMotions"].items():
         use = f"Holds the expression {spec['hold']}" if spec["hold"] else "Blinks now and then"
-        rows.append(dict(motion=name, plays="face", loop=True, use=use, needs=DATA["needs"][name], installed=True))
-    return dict(bodies=list(DATA["bodies"]), motions=rows)
+        rows.append(dict(motion=name, plays="face", loop=True, use=use, needs=DATA["needs"][name], bodies=list(DATA["bodies"]), installed=True))
+    for name, info in quadruped.MOTIONS.items():
+        rows.append(dict(motion=name, plays="body", loop=info["loop"], use=info["use"], needs=["bodyMotion"], bodies=list(quadruped.KINDS), installed=True))
+    return dict(bodies=list(BODIES), motions=rows)
 
 
 def _clips(rig, motions):
@@ -303,6 +309,8 @@ def judge(row, info={}):
         found.append("The clip barely moves the body")
     if row["lowest"] < LIMITS["lowest"]:
         found.append("Feet sink into the floor")
+    if row.get("unreached", 0) > 0.01:
+        found.append("The legs are too short for this motion, so paws do not reach their place. See preview_motion")
     if row.get("loop", True) and row["loopGap"] > LIMITS["loopGap"]:
         found.append("First and last frame differ, so the loop will jump")
     if info and info.get("air", False) not in (None, bool(row["airborne"])):
@@ -329,7 +337,7 @@ def _face(name):
 
 def apply_motion(character, motions, save_as, *, binary=None):
     motions = [motions] if isinstance(motions, str) else list(motions)
-    known = [*DATA["motions"], *DATA["faceMotions"]]
+    known = MOTIONS
     if not motions or len(set(motions)) != len(motions) or set(motions) - set(known):
         raise ValueError(f"Choose one or more different motions from {', '.join(known)}")
     path, target = _character(character, new=False), _character(save_as, new=True)
@@ -337,15 +345,20 @@ def apply_motion(character, motions, save_as, *, binary=None):
     # The worker reads from the file which body and plugins it holds, then takes the matching clips.
     request = dict(
         rigs={rig: _clips(rig, moves) for rig in ("quaternius", "studio")},
-        face={m: _face(m) for m in motions if m not in moves},
+        face={m: _face(m) for m in motions if m in DATA["faceMotions"]},
         faces={m: _face(m) for m in DATA["faceMotions"]},
-        needs={m: DATA["needs"][m] for m in motions},
+        needs={m: DATA["needs"].get(m, ["bodyMotion"]) for m in motions},
+        animal=quadruped.MOTIONS,
+        people=[*DATA["motions"], *DATA["faceMotions"]],
         names=plugins.NAMES,
         bodies=plugins.DATA["bodies"],
         provides=plugins.provides(),
     )
     result = _run("motion", request, target, blend=path, binary=binary)
     lacks = result.get("missing", {})
+    if "motions" in lacks:
+        able = quadruped.MOTIONS if lacks["body"] in quadruped.KINDS else [*DATA["motions"], *DATA["faceMotions"]]
+        raise ValueError(f"The {lacks['body']} body cannot play {', '.join(lacks['motions'])}. It has {', '.join(able)}. Nothing was written")
     if "capabilities" in lacks:
         raise ValueError(plugins.advise(character, lacks["capabilities"], lacks["body"]))
     if lacks:
@@ -355,6 +368,8 @@ def apply_motion(character, motions, save_as, *, binary=None):
         row = result["motions"][name]
         if row.pop("face", False):
             rows.append(dict(motion=name, plays="face", **row, warnings=[]))
+        elif "pack" not in row:
+            rows.append(dict(motion=name, plays="body", source="Made by Studio for this skeleton", **row, warnings=judge(row, quadruped.MOTIONS[name])))
         else:
             title = DATA["packs"][row.pop("pack")]["title"]
             rows.append(dict(motion=name, plays="body", source=title, **row, warnings=judge(row, DATA["motionInfo"][name])))
@@ -368,7 +383,7 @@ def main():
     cmd = sub.add_parser("install", help="Unpack a downloaded free archive")
     cmd.add_argument("archive", type=Path)
     cmd = sub.add_parser("body")
-    cmd.add_argument("body", choices=DATA["bodies"])
+    cmd.add_argument("body", choices=BODIES)
     cmd.add_argument("name")
     cmd = sub.add_parser("plugins", help="Show character plugins, and what one character has")
     cmd.add_argument("character", nargs="?")
@@ -379,7 +394,7 @@ def main():
     cmd = sub.add_parser("motion")
     cmd.add_argument("character")
     cmd.add_argument("save_as")
-    cmd.add_argument("motions", nargs="+", metavar="MOTION", help=", ".join([*DATA["motions"], *DATA["faceMotions"]]))
+    cmd.add_argument("motions", nargs="+", metavar="MOTION", help=", ".join(MOTIONS))
     args = parser.parse_args()
     try:
         if args.command == "list":
@@ -388,8 +403,8 @@ def main():
                     n: {k: p[k] for k in ("title", "author", "url", "license")} | dict(installed=ok)
                     for (n, p), ok in zip(DATA["packs"].items(), installed().values())
                 },
-                bodies={n: b["note"] for n, b in DATA["bodies"].items()},
-                motions=[*DATA["motions"], *DATA["faceMotions"]],
+                bodies=BODIES,
+                motions=list(MOTIONS),
                 characters=str(characters_root()),
             )
         elif args.command == "install":

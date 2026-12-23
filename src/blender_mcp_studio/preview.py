@@ -9,6 +9,7 @@ from . import footing, outer, starter
 WORKER = Path(__file__).with_name("_blender_preview.py").resolve()
 FOCUS = ("body", "feet", "head", "leftHand", "rightHand")
 # Shares of the body height. The realistic walks slide 0.03 while the foot rolls, which looks right.
+PAWS = {s + e: f"The {s} {e.lower()} paw" for e in ("Front", "Hind") for s in ("left", "right")}
 LIMITS = dict(slide=0.045, hover=0.01)
 
 
@@ -54,12 +55,12 @@ def judge(data):
         return found
     for row, detail, fix in starter.handled(data.get("hands", [])):
         add("hand", row["part"], row["frame"], row["frame"], row["hand"], detail, fix)
-    names = dict(left="The left foot", right="The right foot")
+    names = PAWS if data.get("animal") else dict(left="The left foot", right="The right foot")
     touches = footing.contacts(data["steps"], data["speed"])
     for side, name in names.items():
         slides = [t for t in touches if t["side"] == side]
         worst = max(slides, key=lambda t: t["slide"], default=None)
-        if worst and worst["slide"] > LIMITS["slide"]:
+        if worst and worst["slide"] > LIMITS["slide"] and not data.get("slides"):
             start, end = (first + v for v in worst["slides"])
             add(
                 "sliding", None, start, end, "feet",

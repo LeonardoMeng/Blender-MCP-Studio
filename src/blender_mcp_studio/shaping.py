@@ -37,7 +37,7 @@ class SheetView(Strict):
 
     view: Literal["front", "side", "back"]
     box: Box = Field(description="left, top, right, bottom around everything of this view, with a few pixels to spare")
-    middle: Pixel = Field(description="X of the middle of the body. In the side view the middle of neck and trunk")
+    middle: Pixel = Field(description="X of the middle of the body. In the side view the middle of neck and trunk, for an animal the point midway between its front and hind paws")
     facing: Literal["left", "right"] = Field(default="left", description="Side view only: edge of the picture that the face looks to")
     file: str | None = Field(default=None, description="Only if this view is in another picture")
     crown: Pixel | None = Field(default=None, description="Only if different from the other views")
@@ -49,7 +49,7 @@ class Sheet(Strict):
 
     file: str = Field(description="Full path of a PNG, JPEG or WebP picture")
     crown: Pixel = Field(description="Y of the top of the skull: a little below the top of the hair, without ears or ahoge")
-    chin: Pixel = Field(description="Y of the chin")
+    chin: Pixel = Field(description="Y of the chin. For an animal the lower edge of the head in the side view")
     floor: Pixel = Field(description="Y of the soles")
     views: list[SheetView] = Field(min_length=1, max_length=3)
 
@@ -165,6 +165,11 @@ def _proportions(reference, layout):
     want = (item.floor - item.chin) / (item.floor - item.crown)
     if abs(want - layout["chin"]) <= OFF:
         return []
+    if layout.get("animal"):
+        return [
+            f"The head of the skeleton is {1 - layout['chin']:.2f} of the height, in the reference {1 - want:.2f}. Start again with "
+            f"choose_body and headSize {1 - want:.2f}, then run the scripts on the new body"
+        ]
     return [
         f"The chin of the skeleton is at {layout['chin']:.2f} of the height, in the reference at {want:.2f}. Start again with "
         f"choose_body and headRatio {1 / max(0.01, 1 - want):.2f}, then run the scripts on the new body"

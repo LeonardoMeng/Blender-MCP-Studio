@@ -15,7 +15,7 @@ from mathutils import Matrix, Quaternion, Vector
 from mathutils.bvhtree import BVHTree
 
 import swing
-from _blender_body import assign, character, curves, head_size, repeat, shape
+from _blender_body import assign, character, crown, curves, head_size, repeat, shape
 from _blender_outfit import STEPS
 
 PREFIX = "sway_"
@@ -428,7 +428,7 @@ def plan(rig, body, extra):
 
     points, _ = shape(body, bpy.context.evaluated_depsgraph_get())
     unit = head_size(rig, points)
-    chin, places = max(p.z for p in points) - unit, mounts(rig)
+    chin, places = crown(rig, points) - unit, mounts(rig)
     rows, still, names, locks = [], [], set(), {}
     for obj in outer():
         zone, name = obj.get("studio_hair"), obj["studio_part"]

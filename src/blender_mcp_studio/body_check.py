@@ -2,7 +2,7 @@
 
 import math
 
-from . import body
+from . import body, quadruped
 from .body import STANDARD, flip
 
 LIMITS = STANDARD["limits"]
@@ -22,6 +22,21 @@ CHECKS = {
 }
 
 
+# A four-legged body has its own shape at rest, and its skin is not the one of the standard body.
+ANIMAL_CHECKS = ("body", "bones", "hierarchy", "symmetry", "weights", "mounts", "deformation")
+
+
+def _spec(standard):
+    """Bones, mounts, limits and test poses that a body has to match."""
+    if quadruped.is_animal(standard):
+        return dict(
+            bones=[dict(name=n, parent=p) for n, p in quadruped.bones()],
+            mounts=[dict(name=n, bone=b) for n, b in quadruped.MOUNTS.items()],
+            limits=LIMITS | quadruped.STANDARD["limits"], poses=quadruped.STANDARD["poses"],
+        )  # fmt: skip
+    return dict(bones=body.bones(), mounts=body.mounts(), limits=LIMITS, poses=STANDARD["poses"])
+
+
 def _angle(a, b):
     size = math.hypot(*a) * math.hypot(*b)
     if not size:
@@ -39,7 +54,8 @@ def evaluate(data, *, base=True, checks=None, optional=()):
 
     For bodies from a pack, checks names the ones that apply, and optional names absent bones.
     """
-    rows, L = {}, LIMITS
+    rows, form = {}, _spec(data.get("standard"))
+    L = form["limits"]
     skipped = [n for n in CHECKS if checks and n not in checks]
     skipped += [] if base else ["topology", "mounts"]
 
@@ -62,7 +78,7 @@ def evaluate(data, *, base=True, checks=None, optional=()):
     if "size" in data:
         height = data["size"]["high"][2] - data["size"]["low"][2]
     bones = {b["name"]: b for b in data.get("bones", [])}
-    spec = {b["name"]: b for b in body.bones() if b["name"] not in ("root", *optional)}
+    spec = {b["name"]: b for b in form["bones"] if b["name"] not in ("root", *optional)}
     missing = [n for n in spec if n not in bones]
     report("bones", [f"Missing bone {n}" for n in missing])
 
@@ -160,8 +176,8 @@ def evaluate(data, *, base=True, checks=None, optional=()):
                 problems.append(f"{data['weights'][key]} vertices {text}")
         report("weights", problems)
         if base:
-            report("mounts", _mounts(data, height))
-        report("deformation", _deformation(data))
+            report("mounts", _mounts(data, height, form))
+        report("deformation", _deformation(data, form))
     return _result(data, rows, skipped)
 
 
@@ -193,22 +209,22 @@ def _proportions(bones, data, height):
     return problems
 
 
-def _mounts(data, height):
+def _mounts(data, height, form):
     problems, found = [], {m["name"]: m for m in data["mounts"]}
-    for want in body.mounts():
+    for want in form["mounts"]:
         have = found.get(want["name"])
         if not have:
             problems.append(f"Missing mount {want['name']}")
         elif have["bone"] != want["bone"]:
             problems.append(f"{want['name']} follows {have['bone']}, expected {want['bone']}")
-        elif height and have["gap"] > LIMITS["mountGap"] * height:
+        elif height and have["gap"] > form["limits"]["mountGap"] * height:
             problems.append(f"{want['name']} is {have['gap'] / height:.1%} of the body height off the surface")
     return problems
 
 
-def _deformation(data):
-    problems, L = [], LIMITS
-    for name in STANDARD["poses"]:
+def _deformation(data, form):
+    problems, L = [], form["limits"]
+    for name in form["poses"]:
         row = data["poses"].get(name)
         if not row:
             problems.append(f"{name}: not measured")

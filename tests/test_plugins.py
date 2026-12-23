@@ -28,7 +28,7 @@ class Manifest(unittest.TestCase):
                     self.assertTrue(row["checks"] and row["version"])
                     for table in (plugins.BUILD, plugins.NAMES, plugins.JUDGES):
                         self.assertIn(uid, table)
-        self.assertEqual(set(data["bodies"]), set(starter.DATA["bodies"]))
+        self.assertEqual(set(data["bodies"]), set(starter.BODIES))
         motions = {*starter.DATA["motions"], *starter.DATA["faceMotions"]}
         self.assertEqual(set(starter.DATA["needs"]), motions)
         for needs in starter.DATA["needs"].values():

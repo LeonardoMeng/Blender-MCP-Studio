@@ -13,7 +13,7 @@ import uuid
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import core, save, starter
+from . import core, quadruped, save, starter
 
 WAITING, SETTLED = "waiting", "settled"
 Text = Annotated[str, Field(min_length=1, max_length=400)]
@@ -232,6 +232,8 @@ def start(plan, build, body, name, visible):
 def _ears(wanted, body, visible):
     if not visible:
         return "The body is unseen, so make human ears yourself" if wanted == "shown" else None
+    if body in quadruped.KINDS:
+        return None if wanted != "shown" else "An animal body has no human ears. The plan wants them, so make them"
     if body == "chibi":
         return "The chibi body has no human ears. The plan wants them, so make them" if wanted == "shown" else None
     if wanted == "none":

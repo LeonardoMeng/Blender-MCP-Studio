@@ -11,11 +11,11 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import body, body_check, core, online, plugins, starter, vrm
+from . import body, body_check, core, online, plugins, quadruped, starter, vrm
 
 WORKER = Path(__file__).with_name("_blender_outer.py").resolve()
-MOUNTS = tuple(m["name"] for m in body.mounts())
-ON_HEAD = {m["name"] for m in body.mounts() if m["bone"] == "head"}
+MOUNTS = tuple(dict.fromkeys([*(m["name"] for m in body.mounts()), *quadruped.MOUNTS]))
+ON_HEAD = {m["name"] for m in body.mounts() if m["bone"] == "head"} | {"mouth"}
 LIMBS = tuple(side + part for side in ("left", "right") for part in ("UpperArm", "LowerArm", "Hand", "Thumb", "Index", "Middle"))
 RESERVED = {"body", "bodyrig", "eyes", "eyebrows", "face"}
 # Checks of the chibi standard that also make sense for a body taken from a pack.
@@ -230,6 +230,8 @@ def attach_parts(character, parts, save_as, *, binary=None):
     path, target = starter._character(character, new=False), starter._character(save_as, new=True)
     result = starter._run("attach", dict(parts=rows), target, blend=path, binary=binary, worker=WORKER)
     if "missing" in result:
+        if result["mounts"]:
+            raise ValueError(f"This character has no mount {', '.join(result['missing'])}. There are {', '.join(result['mounts'])}")
         raise ValueError("This character has no mounts. Create it again with choose_body")
     if not result["sway"]:
         result.pop("sway")
@@ -237,7 +239,7 @@ def attach_parts(character, parts, save_as, *, binary=None):
 
 
 def _info(motion):
-    return starter.DATA["motionInfo"].get(motion, {})
+    return starter.DATA["motionInfo"].get(motion) or quadruped.MOTIONS.get(motion, {})
 
 
 def judge(rows, hidden=False):
@@ -345,6 +347,10 @@ def check_character(character, *, binary=None):
         maxInfluences=body.STANDARD["limits"]["maxInfluences"],
         poses={n: body.pose(n) for n in body.STANDARD["poses"]},
         mounts={m["name"]: m["bone"] for m in body.mounts()},
+        # The file tells which body it holds
+        animal=dict(
+            maxInfluences=quadruped.STANDARD["limits"]["maxInfluences"], poses=quadruped.STANDARD["poses"], mounts=quadruped.MOUNTS
+        ),
         gap=LIMITS["gap"],
         names=plugins.NAMES,
     )
@@ -353,8 +359,10 @@ def check_character(character, *, binary=None):
     )
     if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
         raise ValueError("The character changed while it was checked. Check it again")
-    chibi = (data["body"].get("standard") or "").startswith("studio-")
-    if chibi:
+    standard = data["body"].get("standard") or ""
+    if quadruped.is_animal(standard):
+        report = body_check.evaluate(data["body"], checks=body_check.ANIMAL_CHECKS)
+    elif standard.startswith("studio-"):
         report = body_check.evaluate(data["body"])
     else:
         report = body_check.evaluate(data["body"], checks=PACK_CHECKS, optional=("leftEye", "rightEye"))

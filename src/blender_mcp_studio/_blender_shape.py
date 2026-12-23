@@ -19,7 +19,7 @@ sys.path.append(str(Path(__file__).resolve().parent))
 import _blender_places  # noqa: E402
 import _blender_sway  # noqa: E402
 import _studio_kit as kit  # noqa: E402
-from _blender_body import character, head_size, shape, turned  # noqa: E402
+from _blender_body import character, crown, head_size, is_animal, shape, turned  # noqa: E402
 from _blender_outer import Studio, mounts, store  # noqa: E402
 from _blender_preview import number  # noqa: E402
 
@@ -53,7 +53,7 @@ def base(rig, body):
 
 def run(request, target):
     rig, body = character()
-    before = quiet(rig)
+    before, request["arms"] = quiet(rig), 0 if is_animal(body) else request["arms"]
     known, intact, said = set(bpy.data.objects), base(rig, body), io.StringIO()
     studio = kit.Kit(rig, body, request["sheet"], mounts(rig), request["arms"])
     space = dict(__name__="script", bpy=bpy, np=np, math=math, Vector=Vector, Matrix=Matrix, studio=studio)
@@ -185,6 +185,30 @@ class Set:
         return picture[..., :3], picture[..., 3]
 
 
+def laid(rig, guide, scene, view, drawn, place, corner, zoom, size):
+    """The unseen guide body and its bones over the picture, to find the proportions before building."""
+    hidden, guide.hide_render = guide.hide_render, False
+    _, cover = scene.shoot(*place)
+    guide.hide_render = hidden
+    ground = np.median(np.concatenate([drawn[0], drawn[-1], drawn[:, 0], drawn[:, -1]]), axis=0)
+    want, have = ~kit.flood(np.abs(drawn - ground).max(2) < kit.NEAR), cover > 0.5
+    out = drawn * (1 - 0.35 * have[..., None]) + np.array((0.1, 0.35, 0.95)) * 0.35 * have[..., None]
+    rows, columns = np.ogrid[: out.shape[0], : out.shape[1]]
+    for bone in rig.data.bones:
+        if bone.name == "root" or bone.name.startswith("sway_"):
+            continue
+        ends = [rig.matrix_world @ p for p in (bone.head_local, bone.tail_local)]
+        a, b = (
+            (((p[view["axis"]] * view["sign"]) / size + view["middle"] - corner[0]) * zoom, (view["floor"] - p.z / size - corner[1]) * zoom)
+            for p in ends
+        )
+        way = (b[0] - a[0], b[1] - a[1])
+        t = np.clip(((columns - a[0]) * way[0] + (rows - a[1]) * way[1]) / max(1e-9, way[0] ** 2 + way[1] ** 2), 0, 1)
+        out[np.hypot(columns - a[0] - t * way[0], rows - a[1] - t * way[1]) < 1.6] = (0.9, 0.1, 0.1)
+        out[np.hypot(columns - a[0], rows - a[1]) < 4.5] = (0.1, 0.1, 0.1)
+    return out.astype(np.float32), round(float((want & have).sum() / max(1, (want | have).sum())), 3)
+
+
 def compare(rig, height, request, target):
     """Reference, model and their difference for each view, all at the same scale and place."""
     sheet, focus = request["sheet"], request["focus"]
@@ -192,7 +216,8 @@ def compare(rig, height, request, target):
     views = [v for v in sheet if not focus or v["view"] == focus["view"]]
     tallest = max((focus["box"] if focus else v["box"])[3] - (focus["box"] if focus else v["box"])[1] for v in views) if views else 1
     zoom = min(TALL * (1.6 if focus else 1) / tallest, 4)
-    source = kit.Kit(rig, character()[1], sheet, mounts(rig)) if views else None
+    guide = character()[1]
+    source = kit.Kit(rig, guide, sheet, mounts(rig)) if views else None
     turned(rig, kit.stand(request["arms"]))
     for view in views:
         x0, y0, x1, y1 = box = focus["box"] if focus else view["box"]
@@ -204,6 +229,9 @@ def compare(rig, height, request, target):
         reach = max(wide, tall) / zoom * size
         seen, cover = scene.shoot(center, degrees, (wide, tall), reach)
         drawn = scaled(crop(source.picture(view["view"]), box), wide, tall)
+        if not made() and is_animal(guide):
+            drawn, fit = laid(rig, guide, scene, view, drawn, (center, degrees, (wide, tall), reach), (x0, y0), zoom, size)
+            rows.append(dict(view=view["view"], guide=fit))
         if not made():
             columns.append(drawn)  # Nothing to compare yet, but a closer look at the picture helps
             continue
@@ -288,7 +316,7 @@ def enlarge(scene, places, source, target):
 def finish(request, target, picture):
     scene, frame = bpy.context.scene, bpy.context.scene.frame_current
     rig, body = character()
-    before = quiet(rig)
+    before, request["arms"] = quiet(rig), 0 if is_animal(body) else request["arms"]
     points, _ = shape(body, bpy.context.evaluated_depsgraph_get())
     if target:
         clean()
@@ -296,8 +324,8 @@ def finish(request, target, picture):
             body["studio_arms"] = request["arms"]
         _blender_sway.renew(rig, body)
         bpy.data.orphans_purge(do_local_ids=True, do_linked_ids=False, do_recursive=True)
-    height = max(p.z for p in points)
-    layout = dict(height=height, chin=1 - head_size(rig, points) / height)
+    height = crown(rig, points)
+    layout = dict(height=height, chin=1 - head_size(rig, points) / height, animal=is_animal(body))
     out = dict(layout=layout, parts=facts(rig), sway=_blender_sway.report(body), hidden=bool(body.hide_render))
     if target:
         if before[0]:

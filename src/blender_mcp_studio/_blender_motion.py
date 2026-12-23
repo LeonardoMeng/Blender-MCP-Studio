@@ -12,13 +12,14 @@ from mathutils.bvhtree import BVHTree
 
 sys.path.append(str(Path(__file__).resolve().parent))
 import _blender_face  # noqa: E402
+import _blender_gait  # noqa: E402
 import _blender_feet  # noqa: E402
 import _blender_hands  # noqa: E402
 import _blender_plugins  # noqa: E402
 import _blender_sway  # noqa: E402
 import measures  # noqa: E402
 from _blender_body import (  # noqa: E402
-    activate, assign, character, crossings, curves, head_size, hide, mount, one, repeat, shape,
+    PAWS, activate, assign, character, crossings, curves, head_size, hide, is_animal, mount, one, repeat, shape,
 )  # fmt: skip
 
 FPS = 30
@@ -211,7 +212,7 @@ def region(bone):
     if not side:
         return "head" if bone in ("head", "neck") else "torso", bone == "neck"
     part = bone[len(side) :]
-    if part == "Eye":
+    if part in ("Eye", "Ear"):
         return "head", False
     if part in ("UpperLeg", "LowerLeg", "Foot", "Toes"):
         return side + "Leg", part == "UpperLeg"
@@ -360,8 +361,15 @@ class Contacts:
                 bone = bone.parent
             self.owner.append(bone.name)
         self.worn = None
-        self.soles = {s: [i for i, o in enumerate(self.owner) if o in (s + "Foot", s + "Toes")] for s in ("left", "right")}
-        self.shoes = self.shod(rig) if body.get("studio_hidden") else {}
+        self.feet_of = {s: (s + "Foot", s + "Toes") for s in ("left", "right")}
+        if is_animal(body):
+            self.feet_of = PAWS
+        self.soles = {s: [i for i, o in enumerate(self.owner) if o in b] for s, b in self.feet_of.items()}
+        self.shoes, self.coat = self.shod(rig) if body.get("studio_hidden") else {}, []
+        if is_animal(body) and body.get("studio_hidden"):  # An animal lies on what is seen, not on the unseen body
+            import _blender_outer  # It imports this module too
+
+            self.coat = _blender_outer.shaped()
 
     def shod(self, rig):
         """Points of free shapes that move with a foot. They touch the floor instead of the hidden body."""
@@ -372,7 +380,7 @@ class Contacts:
             names = {g.index: g.name for g in obj.vertex_groups}
             for v in obj.data.vertices:
                 bone = names[max(v.groups, key=lambda g: g.weight).group] if v.groups else ""
-                side = next((s for s in self.soles if bone in (s + "Foot", s + "Toes")), None)
+                side = next((s for s, bones in self.feet_of.items() if bone in bones), None)
                 if side:
                     out.setdefault(side, {}).setdefault(obj, []).append(v.index)
         return out
@@ -387,12 +395,15 @@ class Contacts:
             out[side] = []
             for obj, rows in self.shoes[side].items():
                 if obj not in seen:
-                    seen[obj] = shape(obj, graph)[0]
-                out[side] += [seen[obj][i] for i in rows]
+                    seen[obj] = _blender_gait.places(obj, graph)
+                out[side] += [Vector(p) for p in seen[obj][rows].tolist()]
         return out
 
     def lowest(self, points):
         """Height of the lowest point above the floor. points is the skin from shape."""
+        if self.coat:
+            graph = bpy.context.evaluated_depsgraph_get()
+            return min(float(_blender_gait.places(o, graph)[:, 2].min()) for o in self.coat)
         inside = {i for side in self.shoes for i in self.soles[side]}
         worn = [p.z for side, rows in self.feet(points).items() if side in self.shoes for p in rows]
         return min(min(p.z for i, p in enumerate(points) if i not in inside), *worn, math.inf)
@@ -556,6 +567,10 @@ def apply(request, target):
     scene = bpy.context.scene
     rig, body = character()
     have = _blender_plugins.state(body, request["names"])
+    animal, known = is_animal(body), request["animal"]
+    wrong = [m for m in request["needs"] if (m not in known if animal else m in known and m not in request["people"])]
+    if wrong:
+        return dict(missing=dict(motions=wrong, body=have["body"]))
     able = set(request["bodies"].get(have["body"], []))
     able.update(c for uid in have["installed"] for c in request["provides"][uid])
     lacking = {m: sorted(set(n) - able) for m, n in request["needs"].items() if set(n) - able}
@@ -563,14 +578,18 @@ def apply(request, target):
         return dict(missing=dict(capabilities=lacking, body=have["body"]))
     kind = "studio" if have["body"] == "chibi" else "quaternius"
     motions = request["rigs"][kind]
-    for motion in motions:
+    for motion in motions if not animal else ():
         if not motion["file"]:
             return dict(missing=dict(pack=motion["pack"]))
     fps = scene.render.fps / scene.render.fps_base
     import _blender_outer  # It imports this module too
 
     with _blender_outer.without_lines():
-        out = move(rig, body, motions, fps, "sway" in have["installed"]) if motions else {}
+        sways = "sway" in have["installed"]
+        if animal:
+            out = _blender_gait.move(rig, body, list(request["needs"]), known, fps, sways)
+        else:
+            out = move(rig, body, motions, fps, sways) if motions else {}
     face, playing = request["face"], _blender_face.playing()
     if not face and playing in request["faces"]:
         # Fit the face motion that is already there to the new body loop.
@@ -610,7 +629,7 @@ def move(rig, body, motions, fps, sways):
         bone.matrix_basis = Matrix()
         bone.rotation_mode = "QUATERNION"
     poser, contacts, legs, out = Poser(rig), Contacts(rig, body), _blender_feet.Legs(rig), {}
-    chibi, hands = str(body.get("studio_standard", "")).startswith("studio-"), _blender_hands.Hands(rig, body)
+    chibi, hands = str(body.get("studio_standard", "")).startswith("studio-chibi"), _blender_hands.Hands(rig, body)
     hang = body.get("studio_arms") or _blender_hands.HANG
     assign(rig, None)
     contacts.wear(rig)

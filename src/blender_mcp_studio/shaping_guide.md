@@ -32,6 +32,7 @@ Limbs have to run along their bones, or they bend in the wrong place. Head, hair
 - `studio.frill(path, width, out, waves=20, depth=None, thick=0, closed=False)`: gathered cloth with a scalloped edge: ruffled headdress, lace, hem, cuff, collar. path is the seam, out the direction in which it stands off, one vector or one per path point. Paint it with `studio.folds(waves, color, line, edge=None)`, which draws the lines between the folds. Use it wherever the picture shows gathers: a tube with waves or a row of balls looks like a string of beads. A flat strip cannot be seen from its edge, so lean `out` the way the side view shows, such as up and back for a headdress. Two frills with different `out` make a full ruffle, a tube along the path the band.
 - `studio.ball(center, radii, square=2)`: square 2.3 to 2.8 gives a boxier chibi head.
 - `studio.cushion(outline, thick, origin, right, up)`: a drawn outline (u, v) with a rounded front and back: fins, bows, petals, aprons, badges.
+- `studio.melt([shapes], cell, soft=4)`: one closed skin around shapes that overlap, with rounded seams, for bodies and limbs without visible joints. cell is the size of its faces in metres.
 - `studio.skin(*bones)`: surface of the guide body with its weights, such as hands: `studio.skin('leftHand', 'leftThumbMetacarpal', 'leftThumbProximal', 'leftMiddleProximal', 'leftMiddleIntermediate')`.
 - `studio.Shape(points, faces, uv=None)`: anything else. `studio.curve(points, steps, closed=False)`: a smooth way.
 
@@ -49,6 +50,13 @@ With a view, box and all places are pixels of the reference, and the paint is pr
 
 - `c.area(points, color, smooth=False, edge=None, width=1, soft=0, alpha=1)`, `c.oval(x, y, rx, ry, color, turn=0)`, `c.line(points, width, color, taper=False, soft=0, alpha=1)`, `c.fill(color)`. A color can also be a run `[(y, color), ...]`, across with sideways=True.
 - `c.picture(points=None, soft=0, alpha=1)` copies the reference itself, inside an outline. Good for prints and eyes that lie free. Do not copy where hair or a hand covers the part, paint there.
+
+`studio.dye(shape, function)` paints by place in space instead: the function gets an array of points in metres and returns red, green and blue from 0 to 1 for each. The result is a shape with its paint: `studio.part('Coat', [studio.dye(skin, coat)], wear='body')`. `studio.mix(a, b, share)` blends two colors by one share per point, `studio.rgb('#4c599e')` turns a color into numbers.
+
+    def coat(p):
+        belly = np.clip((z0 - p[:, 2]) / soft, 0, 1)
+        stripes = np.clip(8 * np.sin(p[:, 1] * 90) - 5, 0, 1) * (1 - belly)
+        return studio.mix(studio.mix('#d08a4a', '#f6e6cf', belly), '#8a4f22', stripes)
 
 Paint what makes a drawing: for eyes a white, iris run, pupil, two or more highlights, thick upper lashes, lid line and brow. For hair darker strands, a band of highlights and lighter tips. For cloth fold lines, hems and prints. Use blush with soft edges.
 
@@ -68,6 +76,18 @@ outline draws a dark line around the part, in metres, about `studio.size(3)`. Us
 Undersides stay as light as the paint, because a drawing has its shade in the paint already. That keeps a face from turning grey towards the chin. `shaded=True` leaves a part to the light alone.
 
 Things to know: close the head and the hair at the back, nothing is behind them. The neck has to reach into head and dress. Clothes, sleeves and legs need depth like the side view shows. The side view should show the face as in the picture: keep bangs and side locks as far back or as short as they are there. In most drawings bangs lie in front of the forehead and side locks start behind the eye, so model them in the side view too, not only from the front. Let hair stand clear of the shoulders so that arms can move. A sleeve ends before the hand, with an opening a little wider than the wrist: a cuff that covers the hand cuts through it when the arm bends.
+
+## Animals on four paws
+
+The rest pose is standing, facing -Y, and Y 0 is midway between front and hind paws. `arms` has no meaning. The side view matters most: middle is the point midway between the front and hind paws there, crown the top of the skull without ears, chin the lower edge of the head.
+
+1. Read the proportions from the side view (shares of floor - crown), then `choose_body` cat or dog with `visible` false. Call `compare_character` with the picture before any script: blue is the unseen body, red its bones. Correct the parameters until leg joints, back, head and tail lie inside the drawing. This decides how well the motions look.
+2. Trunk, neck, legs, paws and tail are one continuous skin, not separate tubes. Make each from tubes and balls that overlap well, then `studio.melt([shapes], cell, soft=4)` gives one closed surface with rounded seams. cell is the size of its faces: height / 120 for a fine skin. `studio.part('Body', skin, paint, wear='body')` binds it to the nearest bones. Give large tubes 40 or more sides, or their flat facets show in the light. A tube ends flat, so put a ball of its size at shoulder, thigh, rump and tip. Lay the shapes along the bones, `studio.bone('leftLowerLeg')`, and keep a gap between left and right legs and between legs and belly, or they melt together.
+3. Paint it with a canvas of the side view, with `behind` for a plain color, or point by point: `studio.dye(shape, function)`, see Paint. It has no seams, so use it for coats: a light belly and muzzle, stripes, spots, socks, a dark back.
+4. The head is a part of its own `on='hair'`, reaching into the neck, with muzzle, nose, mouth line and eyes. The neck of the skin has to reach well into the head. Ears go `on='leftTopEar'` and `on='rightTopEar'`: they have bones that twitch. A separate tail uses `wear=['tail1', ..., 'tail7']`. A collar uses `wear='body'` or `on='neck'`.
+5. Fluffy fur: many small pointed tubes or cushions along chest, cheeks and tail, laid in the direction of the hair, melted in or standing off. A silhouette with tufts looks more like fur than a painted pattern.
+
+Bones: hips, spine, chest, neck, head, tail1 to tail7, and with left or right: Ear, Shoulder, UpperArm, LowerArm, Hand, Fingers (front leg from shoulder blade to toes), UpperLeg, LowerLeg, Foot, Toes (hind leg, where Foot runs from hock to paw). Mounts: hair, face, mouth, leftEar, leftTopEar, neck, back, tail. Zones of `hair=` and `hang=` do not work here.
 
 ## Example
 

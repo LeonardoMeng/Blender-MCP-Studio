@@ -10,6 +10,13 @@ from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 
+# What touches the floor on an animal
+PAWS = {
+    "leftFront": ("leftHand", "leftFingers"), "rightFront": ("rightHand", "rightFingers"),
+    "leftHind": ("leftFoot", "leftToes"), "rightHind": ("rightFoot", "rightToes"),
+}  # fmt: skip
+
+
 def activate(obj):
     bpy.context.view_layer.objects.active = obj
     obj.select_set(True)
@@ -39,8 +46,25 @@ def linear(text):
     return (*out, 1)
 
 
+def kind_of(standard):
+    """male, female, chibi, cat or dog, from the standard the body was made with."""
+    standard = standard or ""
+    return "chibi" if standard.startswith("studio-chibi") else standard.split("/")[-1].split("@")[0]
+
+
+def is_animal(body):
+    return kind_of(body.get("studio_standard")) in ("cat", "dog")
+
+
+def crown(rig, points):
+    """Height of the top of the skull. The tail of an animal may be higher."""
+    return rig.get("studio_crown") or max(p.z for p in points)
+
+
 def head_size(rig, points):
-    """Head height from chin to crown. The head joint sits 5% of it above the chin."""
+    """Head height from chin to crown. The head joint of a person sits 5% of it above the chin."""
+    if rig.get("studio_head"):
+        return rig["studio_head"]
     joint = (rig.matrix_world @ rig.data.bones["head"].head_local).z
     return (max(p.z for p in points) - joint) / 0.95
 

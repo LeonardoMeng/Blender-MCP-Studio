@@ -11,6 +11,7 @@ Python 0.3.0a28, accepted locally on macOS with Blender 5.3.1. With two MCP tool
 - They only write new files and refuse a character name that exists. Characters are stored under characters in the [asset library](ASSET_LIBRARY.md), or in STUDIO_CHARACTERS.
 - The body is the base. Expressions and other capabilities are installed as [character plugins](PLUGINS.md). Face motions need the expression plugin, and a missing one is reported.
 - The bones of all three bodies use [VRM humanoid names](CHIBI_BASE.md#four-layer-specification). Walking loops on the spot.
+- Since 0.3.0a37 there are also cat and dog bodies with motions of their own, which need no pack. See [animals on four paws](ANIMALS.md).
 
 ## Installing the packs
 

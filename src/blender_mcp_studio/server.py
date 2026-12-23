@@ -13,8 +13,8 @@ from mcp.types import CallToolResult, ImageContent, TextContent, ToolAnnotations
 
 from . import bridge, catalog, core, export, hair as hairs, online, outer, plan as plans, preview, save, shaping, starter
 
-Motion = Literal[(*starter.DATA["motions"], *starter.DATA["faceMotions"])]
-INSTRUCTIONS = """Makes characters with a fixed skeleton, ready motions and checks. The form is free.
+Motion = Literal[starter.MOTIONS]
+INSTRUCTIONS = """Makes people and four-legged animals with a fixed skeleton, ready motions and checks. The form is free.
 
 First agree on the parts. Look at the picture or the wish, split the character into parts and call
 plan_character. By default the user confirms that table once before anything is built: show it, ask
@@ -31,6 +31,10 @@ the way that fits the request, and mix both where it helps:
   and attach_parts take less work and give a simpler look.
 Finish both ways alike: sway for hair, tails and skirts, apply_motion, check_character,
 preview_motion, export_character.
+
+Animals that walk on four paws use the cat or dog body, whose proportions fit nearly any of them. They
+are always free shapes: choose_body with visible false, then shape_character. Read the part on animals
+in shaping_guide. They have motions of their own and no plugins for face or clothes.
 
 Make it as close to the picture and as fine as you can. Triangles only matter when the user set a
 limit, see triangleLimit in the results.
@@ -193,7 +197,7 @@ async def plan_character(
     it moves. Say low when you had to choose, with a question that names the other reading, and do
     not say high to avoid a question. What the user already said is high.
     human_ears: whether human ears are seen on the finished character. Animal ears usually replace
-    them (none). If the picture hides that place, ask with the row of the animal ears.
+    them (none). An animal has none. If the picture hides that place, ask with the row of the animal ears.
 
     involvement confirm is the default: show the user the table, end your turn and wait for the
     answer, then call confirm_plan. Use ai only when the user has left the decisions to you, and quote
@@ -228,7 +232,7 @@ async def confirm_plan(
 
 @server.tool(annotations=additive)
 async def choose_body(
-    body: Literal["male", "female", "chibi"],
+    body: Literal["male", "female", "chibi", "cat", "dog"],
     name: str,
     plan: str | None = None,
     parameters: dict[str, float] | None = None,
@@ -253,7 +257,18 @@ async def choose_body(
     athletic adults. Chibi accepts colors, such as {"skin": "#fbe0cf", "basewear": "#ffffff"}, and
     parameters: height 0.3 to 2 (metres), headRatio 2 to 3.5 (heads tall), legLength 0.38 to 0.5
     (crotch height / chin height), and factors around 1: shoulderWidth 0.85 to 1.25, hipWidth 0.85
-    to 1.2, armLength 0.85 to 1.2, girth 0.85 to 1.25. All bodies share the same bone names (VRM
+    to 1.2, armLength 0.85 to 1.2, girth 0.85 to 1.25.
+
+    Cat and dog are one four-legged body with two sets of proportions, for all animals on four paws.
+    Its rest pose is standing. Take the proportions from the side view of the picture. All are shares of the
+    height (soles to top of the skull, without ears) except height itself in metres: backHeight,
+    bodyLength (chest to rump), legLength (floor to elbow), stance (front paws to hind paws), bodyWidth,
+    legWidth, headSize (chin to skull), headForward (skull in front of the front paws), muzzle (share of
+    headSize), tailLength, tailWidth, and in degrees tailAngle (0 straight back, 90 up) and tailCurl
+    (above 0 bends up and forward). compare_character with the picture then shows body and bones laid
+    over it: correct the proportions until they fit, before shaping. Only the color skin.
+
+    All bodies share the same bone names (VRM
     humanoid). layout gives the place of every mount and the size of the body, for attach_parts.
     """
     build = partial(starter.choose_body, body, name, parameters, colors, visible)
@@ -352,8 +367,9 @@ async def list_motions() -> dict[str, Any]:
 
     Use it to pick motions for what the user has in mind. A playable game character usually wants
     idle, walk, run, jump and hit, a fighter also punch or slash, roll and death. Every motion works
-    on every body from choose_body, whatever it wears, but not on models from elsewhere. If nothing
-    fits, say so instead of passing off another motion. missingPacks lists pages where a person can
+    on every body it is listed for, whatever it wears, but not on models from elsewhere. If nothing
+    fits, say so instead of passing off another motion. bodies tells which bodies a motion is for:
+    animals have their own idle, walk, trot, run, jump, sitDown, sit, lieDown, lie and eat. missingPacks lists pages where a person can
     download the free packs.
     """
     return await _make(starter.list_motions)
@@ -367,7 +383,8 @@ async def apply_motion(
 ) -> dict[str, Any]:
     """Give a character from choose_body ready motions, saved as a new character file.
 
-    See list_motions for what each is for. Motions of the body work on every base. blink, smile, angry, sad and
+    See list_motions for what each is for. Animals on four paws have
+    other motions than people. blink, smile, angry, sad and
     surprised move the face and need the expression plugin. If a capability is missing, nothing is
     written and the error names the plugin to install. Each motion becomes an action of its own.
     idle, walk, run and wave loop. jump, punch, slash, hit, roll and death play once, and death stays
@@ -394,7 +411,8 @@ async def attach_parts(character: str, parts: list[outer.Part], save_as: str) ->
     Coordinates: the origin is the mount on the body surface, X is the character's left, Y points
     behind it, Z up, and 1 is the height of its head. The same part therefore fits every body.
     Mounts: hair (crown), face, leftEar and rightEar (sides), leftTopEar and rightTopEar (animal
-    ears, horns), back, waist, tail, leftGrip and rightGrip (palms). Start a little inside the
+    ears, horns), back, waist, tail, leftGrip and rightGrip (palms). An animal has mouth and neck instead
+    of waist and grips. Start a little inside the
     body so no gap shows. For a pair, describe one side and set mirror. A part with an existing
     name is replaced, which is how to correct one. Parts are rigid and follow the mount's bone,
     except tails and named parts with the sway plugin:

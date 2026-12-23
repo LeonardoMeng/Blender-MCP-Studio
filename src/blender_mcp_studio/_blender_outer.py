@@ -17,11 +17,12 @@ import _blender_face  # noqa: E402
 import _blender_plugins  # noqa: E402
 import _blender_sway  # noqa: E402
 import measures  # noqa: E402
-from _blender_body import assign, character, curves, head_size, linear, measure, shape, turned  # noqa: E402
+from _blender_body import assign, character, crown, curves, head_size, is_animal, linear, measure, shape, turned  # noqa: E402
 from _blender_motion import Contacts, load, region  # noqa: E402
 
 VIEWS = (0, 40, 90, 180)  # Degrees around the character: front, front left, left, back
 VIEW_SIZE = (420, 560)
+WIDE_SIZE = (560, 460)  # For animals, which are longer than tall
 EXPOSURE = 0.75
 OUTLINE = "Studio outline"  # Modifier of the dark shell around free shapes
 UPRIGHT = Matrix.Rotation(math.radians(90), 4, "X")
@@ -140,8 +141,8 @@ def model(part, collection):
 def attach(request, target):
     rig, body = character()
     places = mounts(rig)
-    if {m for p in request["parts"] for m in p["mounts"]} - places.keys():
-        return dict(missing="mounts")
+    if wrong := {m for p in request["parts"] for m in p["mounts"]} - places.keys():
+        return dict(missing=sorted(wrong), mounts=sorted(places))
     actions = set(bpy.data.actions)
     scene, frame = bpy.context.scene, bpy.context.scene.frame_current
     # Parts are placed on the rest pose, whatever motion is active.
@@ -291,11 +292,14 @@ def weight(rig):
 def inspect(request, target):
     scene = bpy.context.scene
     rig, body = character()
+    animal = is_animal(body)
+    if animal:
+        request |= request["animal"]
     active = rig.animation_data.action if rig.animation_data else None
     facts = measure(request)  # Leaves the rig in its rest pose without an action
     contacts = Contacts(rig, body)
     rest, tree = contacts.rest, BVHTree.FromPolygons(contacts.rest, contacts.faces)
-    unit, height = head_size(rig, rest), max(p.z for p in rest)
+    unit, height = head_size(rig, rest), crown(rig, rest)
     parts = [o for o in outer() if o.data.polygons]
     shapes = {o: [tuple(f.vertices) for f in o.data.polygons] for o in parts}
     placed = {o: world(o) for o in parts}
@@ -388,8 +392,8 @@ def inspect(request, target):
                 rows[obj]["moments"].append(low | dict(crossing=0))
     import _blender_hands  # It imports this module too
 
-    hands, met = _blender_hands.Hands(rig, body), []
-    for action in motions:
+    hands, met = None if animal else _blender_hands.Hands(rig, body), []
+    for action in motions if hands else ():
         assign(rig, action)
         start, end = (round(v) for v in action.frame_range)
         met += [r | dict(motion=action.name) for r in hands.worst(range(start, end + 1, max(1, (end - start) // 16)))]
@@ -403,14 +407,14 @@ def inspect(request, target):
         import _blender_hair  # It imports this module too
 
         worn = [o for o in parts if _blender_hair.zone_of(o)]
-        if worn and not body.hide_render:
+        if worn and not body.hide_render and not animal:
             rig.data.pose_position = "REST"
             bpy.context.view_layer.update()
             bare = _blender_hair.scalp(_blender_hair.Head(rig, body), worn)
             rig.data.pose_position = "POSE"
             bpy.context.view_layer.update()
     triangles = weight(rig)
-    draw(target, height, rig, unit)
+    draw(target, height, rig, unit, WIDE_SIZE if animal else VIEW_SIZE)
     state = _blender_plugins.state(body, request["names"])
     return dict(
         body=facts, hidden=bool(body.hide_render), shaped=made, layout=layout, parts=list(rows.values()), motions=[a.name for a in motions],
@@ -479,7 +483,7 @@ def bounds():
     return [Vector(f(p[i] for p in spots) for i in range(3)) for f in (min, max)]
 
 
-def draw(target, height, rig, unit):
+def draw(target, height, rig, unit, view=VIEW_SIZE):
     """Front, front left, left and back side by side, in the pose the file opens with.
 
     With the expression plugin, a second row shows the face with each expression.
@@ -490,10 +494,10 @@ def draw(target, height, rig, unit):
     studio = Studio(target, 10 * (height + reach))
     shoot = studio.shoot
 
-    width, tall = VIEW_SIZE
+    width, tall = view
     scale = 1.08 * max(high.z - low.z, 2 * reach * tall / width)
     sheet = numpy.concatenate(
-        [shoot(studio.around(center, degrees), VIEW_SIZE, scale) for degrees in VIEWS], axis=1
+        [shoot(studio.around(center, degrees), view, scale) for degrees in VIEWS], axis=1
     )
     face = _blender_face.find()
     if face and _blender_face.works([n for n in FACES if n]):

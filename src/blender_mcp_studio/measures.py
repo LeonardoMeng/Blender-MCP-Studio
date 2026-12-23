@@ -27,7 +27,7 @@ def layout(points, owner, mounts, unit):
         if name:
             found.setdefault(name, []).append(point)
     return dict(
-        unit="head heights. X to the character's left, Y behind it, Z up from the floor, in the T pose",
+        unit="head heights. X to the character's left, Y behind it, Z up from the floor, in the rest pose",
         partCoordinates="A part point is the wanted place minus the place of its mount",
         mounts={name: scaled(p) for name, p in sorted(mounts.items())},
         body={

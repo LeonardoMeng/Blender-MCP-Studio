@@ -15,13 +15,15 @@ sys.path.append(str(Path(__file__).resolve().parent))
 import _blender_face  # noqa: E402
 import _blender_hands  # noqa: E402
 import footing  # noqa: E402
-from _blender_body import assign, character, curves, head_size  # noqa: E402
+from _blender_body import assign, character, crown, curves, head_size, is_animal  # noqa: E402
 from _blender_motion import Contacts  # noqa: E402
 from _blender_outer import Studio, bounds, crossing, outer, store, world  # noqa: E402
 
 COLUMNS = 8
 WIDTH = 196  # Eight of them stay below the image size at which clients start to shrink
 BODY, FEET, CLOSE = (WIDTH, 260), (WIDTH, 110), (WIDTH, 196)
+ANIMAL_COLUMNS, ANIMAL_WIDTH = 6, 260  # Animals are longer than tall, so fewer and wider pictures
+ANIMAL = (ANIMAL_WIDTH, 200), (ANIMAL_WIDTH, 110), (ANIMAL_WIDTH, 230)
 TOUCH = 0.005  # Share of the body height. Foot points this close to the lowest one carry weight.
 AIR = 0.02  # Share of the body height. Above this the whole body is in the air, as in a jump.
 # The floor below the feet is a ruler of four colors. It moves along with a walk on the spot.
@@ -88,7 +90,7 @@ class Watch:
     def __init__(self, rig, body):
         self.contacts = Contacts(rig, body)
         rest = self.contacts.rest
-        self.height, self.unit = max(p.z for p in rest), head_size(rig, rest)
+        self.height, self.unit = crown(rig, rest), head_size(rig, rest)
         self.parts = {o: [tuple(f.vertices) for f in o.data.polygons] for o in outer() if o.data.polygons}
         rig.data.pose_position = "REST"
         bpy.context.view_layer.update()
@@ -136,9 +138,9 @@ class Watch:
         return out
 
 
-def pick(first, last, worst):
+def pick(first, last, worst, columns=COLUMNS):
     """Even moments, with the nearest ones moved onto the frames where most goes wrong."""
-    count = min(COLUMNS, last - first + 1)
+    count = min(columns, last - first + 1)
     frames = [first + round(i * (last - first) / max(1, count - 1)) for i in range(count)]
     free = list(range(count))
     for frame in worst:
@@ -185,13 +187,13 @@ def preview(request, target):
             hits[frame] = watch.hits(skin)
             if on_face:
                 shut[frame] = _blender_face.find().data.shape_keys.key_blocks["blink"].value
-    hands = [] if on_face else _blender_hands.Hands(rig, body).worst(range(start, end + 1, 2))
+    hands = [] if on_face or is_animal(body) else _blender_hands.Hands(rig, body).worst(range(start, end + 1, 2))
     play = json.loads(action.get("studio_play", "{}"))
     once = play.get("once", False)
     for side, rows in play.get("shifts", {}).items() if not on_face else ():
         for index in rows:  # Here the motion moves a foot on purpose
             steps[index][side] = None
-    speed = (0.0, 0.0) if on_face or once else footing.ground(steps)
+    speed = (0.0, 0.0) if on_face or once or not play.get("steps", True) else footing.ground(steps)
     worst = {}
     for frame, found in hits.items():
         for hit in found:
@@ -202,10 +204,14 @@ def preview(request, target):
         peaks.append(max(shut, key=shut.get))
     # The last frame of a loop is the first one again.
     stop = end - 1 if action.use_cyclic and end == final and end - start >= COLUMNS else end
-    frames = pick(start, stop, [f for f in peaks if f <= stop])
-    draw(target, rig, watch, frames, focus, speed, hits, first)
+    frames = pick(start, stop, [f for f in peaks if f <= stop], ANIMAL_COLUMNS if is_animal(body) else COLUMNS)
+    seen = hits
+    if is_animal(body):  # Legs always fold against the trunk, so only what is too much gets a ring
+        most = dict(body=play.get("crossing") or request["limits"]["body"], part=request["limits"]["part"])
+        seen = {f: [h for h in found if h["share"] > most["part" if h["part"] else "body"]] for f, found in hits.items()}
+    draw(target, rig, watch, frames, focus, speed, seen, first, ANIMAL if is_animal(body) else (BODY, FEET, CLOSE))
     return dict(
-        motion=name, loop=not once, crossing=play.get("crossing"), plays="face" if on_face else "body", available=have,
+        motion=name, loop=not once, crossing=play.get("crossing"), slides=play.get("slides", False), animal=is_animal(body), plays="face" if on_face else "body", available=have,
         range=[first, final], fps=scene.render.fps / scene.render.fps_base,
         focus=focus, frames=frames, speed=speed, hands=hands, steps=[] if on_face else steps, lowest=lowest,
         hits=[
@@ -214,10 +220,10 @@ def preview(request, target):
     )  # fmt: skip
 
 
-def draw(target, rig, watch, frames, focus, speed, hits, first):
+def draw(target, rig, watch, frames, focus, speed, hits, first, tiles):
     """One column per moment. Rows are front, left and back, then the feet from the left."""
     scene, height, unit = bpy.context.scene, watch.height, watch.unit
-    corners, soles = [], []
+    (whole, low_, close), corners, soles = tiles, [], []
     for frame in frames:
         scene.frame_set(frame)
         corners += bounds()
@@ -232,11 +238,11 @@ def draw(target, rig, watch, frames, focus, speed, hits, first):
     def rows():
         if focus == "body":
             across = 2 * max(abs(p[i] - middle[i]) for p in (low, high) for i in (0, 1))
-            scale = 1.04 * max(high.z - low.z, across * BODY[1] / BODY[0])
+            scale = 1.04 * max(whole) * max((high.z - low.z) / whole[1], across / whole[0])
             for degrees in (0, 90, 180):
-                yield degrees, middle, BODY, scale
+                yield degrees, middle, whole, scale
         if focus in ("body", "feet"):
-            size = FEET if focus == "body" else CLOSE
+            size = low_ if focus == "body" else close
             for degrees in (90,) if focus == "body" else (0, 90, 180):
                 axis = 1 if degrees == 90 else 0
                 near, far = (f(p[axis] for p in soles) for f in (min, max))
@@ -251,7 +257,7 @@ def draw(target, rig, watch, frames, focus, speed, hits, first):
             if focus == "head":
                 spot = spot + Vector((0, 0, 0.45 * unit))
             for degrees in (0, side, 180):
-                yield degrees, spot, CLOSE, (1.6 if focus == "head" else 1.0) * unit
+                yield degrees, spot, close, (1.6 if focus == "head" else 1.0) * unit
 
     columns = []
     for frame in frames:

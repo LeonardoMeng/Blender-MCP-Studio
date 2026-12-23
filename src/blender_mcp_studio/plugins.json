@@ -10,7 +10,9 @@
   "bodies": {
     "male": ["bodyMotion", "fingers"],
     "female": ["bodyMotion", "fingers"],
-    "chibi": ["bodyMotion"]
+    "chibi": ["bodyMotion"],
+    "cat": ["bodyMotion"],
+    "dog": ["bodyMotion"]
   },
   "plugins": {
     "expression": {
@@ -32,7 +34,9 @@
       "bodies": {
         "chibi": {"supported": true},
         "male": {"supported": false, "reason": "The body has eyes, brows and a mouth but no expression shape keys or face bones, which would have to be made first"},
-        "female": {"supported": false, "reason": "The body has eyes, brows and a mouth but no expression shape keys or face bones, which would have to be made first"}
+        "female": {"supported": false, "reason": "The body has eyes, brows and a mouth but no expression shape keys or face bones, which would have to be made first"},
+        "cat": {"supported": false, "reason": "The face of an animal is a free shape, and those cannot blink yet"},
+        "dog": {"supported": false, "reason": "The face of an animal is a free shape, and those cannot blink yet"}
       },
       "checks": {
         "installed": "The face mesh and all expression shape keys are present",
@@ -64,7 +68,9 @@
       "bodies": {
         "chibi": {"supported": true},
         "male": {"supported": false, "reason": "The mesh of the realistic bodies differs from the chibi one, and its garment regions are not defined yet"},
-        "female": {"supported": false, "reason": "The mesh of the realistic bodies differs from the chibi one, and its garment regions are not defined yet"}
+        "female": {"supported": false, "reason": "The mesh of the realistic bodies differs from the chibi one, and its garment regions are not defined yet"},
+        "cat": {"supported": false, "reason": "The clothes are cut for people. Make animal clothes with shape_character"},
+        "dog": {"supported": false, "reason": "The clothes are cut for people. Make animal clothes with shape_character"}
       },
       "checks": {
         "installed": "All chosen garments are present and bound to the skeleton",
@@ -82,7 +88,9 @@
       "bodies": {
         "chibi": {"supported": true},
         "male": {"supported": false, "reason": "The body already has finger bones, so nothing has to be installed"},
-        "female": {"supported": false, "reason": "The body already has finger bones, so nothing has to be installed"}
+        "female": {"supported": false, "reason": "The body already has finger bones, so nothing has to be installed"},
+        "cat": {"supported": false, "reason": "Paws have no fingers that move separately"},
+        "dog": {"supported": false, "reason": "Paws have no fingers that move separately"}
       }
     },
     "lipSync": {
@@ -110,7 +118,9 @@
       "bodies": {
         "chibi": {"supported": true},
         "male": {"supported": true},
-        "female": {"supported": true}
+        "female": {"supported": true},
+        "cat": {"supported": true},
+        "dog": {"supported": true}
       },
       "checks": {
         "installed": "All sway bones are present, and hair, tails and skirts are bound to them",

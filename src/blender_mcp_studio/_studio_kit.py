@@ -14,7 +14,7 @@ from mathutils.geometry import delaunay_2d_cdt
 from mathutils.kdtree import KDTree
 import numpy as np
 
-from _blender_body import head_size, linear, shape as evaluated, turned
+from _blender_body import PAWS, crown, head_size, is_animal, linear, shape as evaluated, turned
 from _blender_outer import OUTLINE
 
 ZONES = ("cap", "bangs", "left", "right", "back", "tails")
@@ -524,6 +524,43 @@ def cushion(outline, thick, origin=(0, 0, 0), right=(1, 0, 0), up=(0, 0, 1), smo
     return Shape(np.concatenate([base + lift, base - lift]), faces, np.concatenate([uv, uv]))
 
 
+def melt(shapes, cell, soft=4):
+    """One closed skin around several shapes that overlap, with rounded seams.
+
+    cell is the size of its faces in metres. soft is how often the surface is smoothed.
+    """
+    shapes = [shapes] if isinstance(shapes, Shape) else list(shapes)
+    if not shapes or not all(isinstance(s, Shape) for s in shapes):
+        raise ScriptError("melt needs a list of shapes")
+    whole = sum(shapes)
+    size = np.ptp(whole.points, axis=0)
+    cell = float(cell)
+    if not cell > 0 or np.prod(size / cell + 4) > 4e8:
+        raise ScriptError(f"melt: cell has to be a length in metres that fits the shape, such as {size.max() / 150:.4f}")
+    mesh = bpy.data.meshes.new("melt")
+    mesh.from_pydata([tuple(p) for p in whole.points], [], whole.faces)
+    obj = bpy.data.objects.new("melt", mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    try:
+        grown = obj.modifiers.new("melt", "REMESH")
+        grown.mode, grown.voxel_size, grown.adaptivity = "VOXEL", cell, 0
+        if soft:
+            even_ = obj.modifiers.new("soft", "SMOOTH")
+            even_.factor, even_.iterations = 0.5, int(soft)
+        seen = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        made = seen.to_mesh()
+        flat = np.empty(len(made.vertices) * 3, np.float32)
+        made.vertices.foreach_get("co", flat)
+        faces = [tuple(f.vertices) for f in made.polygons]
+        seen.to_mesh_clear()
+    finally:
+        bpy.data.objects.remove(obj)
+        bpy.data.meshes.remove(mesh)
+    if not faces:
+        raise ScriptError("melt: nothing is left. The shapes have to be closed and thicker than cell")
+    return Shape(flat.reshape(-1, 3), faces)
+
+
 def lift(mesh):
     """Let no normal point down. Light comes from above nearly everywhere, and a face would turn grey towards the chin.
 
@@ -549,14 +586,16 @@ def stand(arms):
 class Kit:
     """The object called studio in a script."""
 
-    grid, lathe, tube, frill, ball, cushion, curve = map(staticmethod, (grid, lathe, tube, frill, ball, cushion, curve))
+    grid, lathe, tube, frill, ball, cushion, curve, melt = map(
+        staticmethod, (grid, lathe, tube, frill, ball, cushion, curve, melt)
+    )
     Shape = Shape
 
     def __init__(self, rig, body, sheet, mounts, arms=0):
         self.rig, self.guide, self.sheet, self.mounts, self.arms = rig, body, sheet, mounts, arms
         points, self._faces = evaluated(body, bpy.context.evaluated_depsgraph_get())
         self.head = head_size(rig, points)  # Metres from chin to crown
-        self.height = max(p.z for p in points)
+        self.height, self.animal = crown(rig, points), is_animal(body)
         self._homes = {n: np.array(o.matrix_world.translation) for n, o in mounts.items()}
         turned(rig, stand(arms))
         points, _ = evaluated(body, bpy.context.evaluated_depsgraph_get())
@@ -667,6 +706,61 @@ class Kit:
                 c.line([(k + 0.5, 0.05), (k + 0.5, 0.4)], [0.07, 0.01], line, smooth=False, alpha=0.6)
         return c.line([(0, 0.98), (waves, 0.98)], 0.06, edge, smooth=False) if edge else c
 
+    @staticmethod
+    def rgb(color):
+        """'#rrggbb' as red, green and blue from 0 to 1."""
+        return rgb(color)
+
+    @staticmethod
+    def mix(a, b, share):
+        """From color a to color b, for one share from 0 to 1 per point. Colors may already differ per point."""
+        a, b = (rgb(c) if isinstance(c, str) else np.asarray(c, float) for c in (a, b))
+        t = np.clip(np.asarray(share, float), 0, 1)[..., None]
+        return a + (b - a) * t
+
+    def dye(self, shape, change, size=None):
+        """Color a shape by place in space, without seams: change gets points and returns their colors.
+
+        Returns the shape with a paint of its own, ready for the list of studio.part.
+        """
+        if not isinstance(shape, Shape) or not shape.faces:
+            raise ScriptError("dye needs a shape")
+        faces = []
+        for f in shape.faces:  # Four corners each. Larger faces are cut, and a triangle uses its last corner twice
+            faces += [f] if len(f) <= 4 else [(f[0], *f[i : i + 3]) for i in range(1, len(f) - 1, 2)]
+        corners = np.array([(*f, f[-1]) if len(f) == 3 else f for f in faces])
+        # Faces that are close in space lie close in the picture, so that small versions of it stay right
+        middle = shape.points[corners].mean(1)
+        place = ((middle - middle.min(0)) / max(1e-9, np.ptp(middle, axis=0).max()) * 255).astype(np.int64)
+        code = sum(((place[:, k] >> bit) & 1) << (3 * bit + k) for bit in range(8) for k in range(3))
+        order = np.argsort(code, kind="stable")
+        side = math.ceil(math.sqrt(len(faces)))
+        size = int(min(4096, max(1024, 6 * side)) if size is None else min(max(int(size), 64), 4096))
+        cell = min(64, size // side)
+        if cell < 3:
+            raise ScriptError(f"dye: {len(faces)} faces are too many. Melt with a larger cell")
+        canvas = Canvas(self, (0, 0, 1, 1), None, size, "#808080")
+        u, v = np.meshgrid(np.linspace(0, 1, cell), np.linspace(0, 1, cell))
+        share = np.stack([(1 - u) * (1 - v), u * (1 - v), u * v, (1 - u) * v], axis=-1)  # Row, column, corner
+        spots = np.empty((len(faces), 4, 2))
+        ends = np.array([(0.5, 0.5), (cell - 0.5, 0.5), (cell - 0.5, cell - 0.5), (0.5, cell - 0.5)])
+        for start in range(0, len(faces), 1 << 14):
+            chosen = order[start : start + (1 << 14)]
+            points = np.einsum("rck,fkx->frcx", share, shape.points[corners[chosen]])
+            colors = np.asarray(change(points.reshape(-1, 3)), float)
+            if colors.shape != (points.size // 3, 3) or not np.isfinite(colors).all():
+                raise ScriptError("dye: the function has to return red, green and blue from 0 to 1 for every point")
+            colors = colors.reshape(points.shape)
+            for k, index in enumerate(chosen, start):
+                y, x = (k // side) * cell, (k % side) * cell
+                canvas.pixels[y : y + cell, x : x + cell] = colors[k - start]
+                spots[index] = (ends + (x, y)) / size
+        spots[..., 1] = 1 - spots[..., 1]
+        uv = [[tuple(spots[i][k]) for k in range(len(f))] for i, f in enumerate(faces)]
+        out = Shape(shape.points, faces, uv, shape.lines)
+        out.weights = shape.weights
+        return out, canvas
+
     # Parts
 
     def skin(self, *bones):
@@ -698,9 +792,27 @@ class Kit:
             for _, i, away in tree.find_n(p, 6):
                 near = 1 / (away + 0.01 * self.head) ** 2
                 for bone, w in rows[i].items():
+                    if self.animal and abs(p[0]) > 0.02 * self.head and bone.startswith("right" if p[0] > 0 else "left"):
+                        continue  # The legs of a four-legged body stand close together
                     total[bone] = total.get(bone, 0) + w * near
-            out.append(total)
+            out.append(total or rows[tree.find(p)[1]])
         return out
+
+    def _even(self, shape, weights):
+        """Soften how weights change along a skin. Thighs and shoulders of an animal are part of its trunk, so they would crease."""
+        names = sorted({b for row in weights for b in row})
+        table = np.array([[row.get(b, 0) for b in names] for row in weights])
+        table /= np.maximum(table.sum(1, keepdims=True), 1e-9)
+        pairs = np.array(sorted({(min(a, b), max(a, b)) for f in shape.faces for a, b in zip(f, f[1:] + f[:1])}))
+        count = np.bincount(pairs.ravel(), minlength=len(table))[:, None]
+        edge = np.median(np.linalg.norm(shape.points[pairs[:, 0]] - shape.points[pairs[:, 1]], axis=1))
+        still = (count[:, 0] == 0) | (table[:, [any(n in pair for pair in PAWS.values()) for n in names]].sum(1) > 0.5)
+        for _ in range(min(60, round((0.05 * self.height / max(edge, 1e-9)) ** 2))):
+            total = np.zeros_like(table)
+            for k in range(len(names)):
+                total[:, k] = np.bincount(pairs[:, 0], table[pairs[:, 1], k], len(table)) + np.bincount(pairs[:, 1], table[pairs[:, 0], k], len(table))
+            table = np.where(still[:, None], table, 0.5 * table + 0.5 * total / np.maximum(count, 1))
+        return [{b: w for b, w in zip(names, row) if w > 1e-4} for row in table.tolist()]
 
     def _skirt(self, points, base, top):
         """Below the hips cloth hangs from them, and each side goes a little with its leg."""
@@ -775,6 +887,8 @@ class Kit:
             raise ScriptError(f"{name}: hair is one of {', '.join(ZONES)}")
         if hang and wear is None:
             raise ScriptError(f"{name}: hang needs wear")
+        if self.animal and (hang or hair):
+            raise ScriptError(f"{name}: hang and hair are made for people. For an animal use wear='body', or on= a mount")
         pieces = shape if isinstance(shape, list) else [(shape, paint)]
         pieces = [x if isinstance(x, tuple) else (x, paint) for x in pieces]
         materials, slots, index, whole, waiting = [], {}, [], None, []
@@ -862,6 +976,8 @@ class Kit:
                 for bone in bones or ():
                     self.bone(bone)
                 weights = [{bones[0]: 1.0}] * len(points) if bones and len(bones) == 1 else self._nearest(points, bones)
+                if self.animal and not (bones and len(bones) == 1):
+                    weights = self._even(whole, weights)
             if hang:
                 top = float(self.bone("hips")[0][2] + self.bone("hips")[1][2]) / 2 if hang is True else float(hang)
                 weights = self._skirt(points, weights, top)

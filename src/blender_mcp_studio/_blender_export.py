@@ -15,7 +15,7 @@ import _blender_face  # noqa: E402
 import _blender_sway  # noqa: E402
 import swing  # noqa: E402
 import vrm  # noqa: E402
-from _blender_body import assign, character, curves, head_size  # noqa: E402
+from _blender_body import assign, character, curves, head_size, is_animal  # noqa: E402
 from _blender_outer import OUTLINE  # noqa: E402
 
 FRAMES = 5  # Moments compared in each motion
@@ -231,6 +231,8 @@ def write(path, rig, keys, body, face, moving):
 
 def export(request, target):
     rig, body = character()
+    if request["format"] == "vrm" and is_animal(body):
+        return dict(problem="VRM is for avatars with a human body. Export an animal as glb")
     scene, face = bpy.context.scene, _blender_face.find()
     keys = face.data.shape_keys if face else None
     moving = request["format"] == "glb"

@@ -14,7 +14,7 @@ sys.path.append(str(Path(__file__).resolve().parent))
 import _blender_face  # noqa: E402
 import _blender_outfit  # noqa: E402
 import _blender_sway  # noqa: E402
-from _blender_body import character  # noqa: E402
+from _blender_body import character, kind_of  # noqa: E402
 
 # Each module has install(rig, body, data, options), works(names) and measure(rig, body, names).
 CODE = {"expression": _blender_face, "outfit": _blender_outfit, "sway": _blender_sway}
@@ -25,9 +25,7 @@ def labels(body):
 
 
 def kind(body):
-    """male, female or chibi, from the standard the body was made with."""
-    standard = body["studio_standard"]
-    return "chibi" if standard.startswith("studio-chibi") else standard.split("/")[-1].split("@")[0]
+    return kind_of(body["studio_standard"])
 
 
 def state(body, names):

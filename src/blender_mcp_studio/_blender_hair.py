@@ -15,7 +15,7 @@ sys.path.append(str(Path(__file__).resolve().parent))
 import _blender_outer as outer  # noqa: E402
 import _blender_sway  # noqa: E402
 import strands  # noqa: E402
-from _blender_body import character, head_size, linear  # noqa: E402
+from _blender_body import character, crown, head_size, is_animal, linear  # noqa: E402
 from _blender_motion import Contacts  # noqa: E402
 
 TURNS = {"front": 0, "left": 90, "back": 180, "right": 270}
@@ -47,7 +47,7 @@ class Head:
         bpy.context.view_layer.update()
         self.points, self.faces, self.owner = contacts.rest, contacts.faces, contacts.owner
         self.unit = head_size(rig, self.points)
-        self.chin = max(p.z for p in self.points) - self.unit
+        self.chin = crown(rig, self.points) - self.unit
         self.rig = rig
         points = [Vector((p.x, p.y, p.z - self.chin)) / self.unit for p in self.points]
         mine = [f for f in self.faces if all(self.owner[v] in ("head", "neck", "leftEye", "rightEye") for v in f)]
@@ -445,6 +445,8 @@ def run(mode, request, target):
     rig, body = character()
     if "hair" not in outer.mounts(rig):
         return dict(missing="mounts")
+    if is_animal(body):
+        return dict(problem="Hair by zones is made for people. Make fur, mane and tufts of an animal with shape_character")
     actions, scene, frame = set(bpy.data.actions), bpy.context.scene, bpy.context.scene.frame_current
     # Hair is made and compared on the rest pose, whatever motion is active.
     head = Head(rig, body)

@@ -12,6 +12,7 @@ Changing something? Read the [rules for contributors](../AGENTS.md).
 | [Game motions](GAME_MOTIONS.md) | Run, jump, punch, slash, hit, roll and death |
 | [Agreeing on the parts first](PLANNING.md) | The part table, two ways to take part, the limit for triangles |
 | [Free shapes](SHAPING.md) | Following a picture with shaping scripts, and how scripts are locked in |
+| [Animals on four paws](ANIMALS.md) | Cats, dogs and similar animals: skeleton, motions, limits |
 | [Character plugins](PLUGINS.md) | Expressions, clothes and sway |
 | [Hair](HAIR.md) | Making hair by zones and comparing it with a picture |
 | [Parts, checks and library requests](OUTER_PARTS.md) | Ears, tails and held items, checking a character, saving it |

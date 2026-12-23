@@ -47,6 +47,8 @@ class Plans(Place):
                          {"Whale ears": ("rigid", "accepted"), "Tail": ("rigid", "user")})  # fmt: skip
         self.assertEqual(plan.start(made["plan"], dict, "chibi", "a", True)["plan"], made["plan"])
         self.assertEqual(plan.of("a")["userWords"][0]["words"], "Ears. The tail is stiff")
+        cat = plan.start(made["plan"], dict, "cat", "b", False)  # Animals need a plan as well, and no note on human ears
+        self.assertEqual((cat["plan"], "ears" in cat), (made["plan"], False))
 
     def test_left_to_the_client_needs_the_words_of_the_user_and_ends_with_a_list(self):
         with self.assertRaisesRegex(ValueError, "Quote"):

@@ -82,12 +82,12 @@ class Requests(Folder):
         self.assertEqual(set(info), set(starter.DATA["motions"]))
         known = [*info, *starter.DATA["faceMotions"]]
         self.assertEqual(set(starter.DATA["needs"]), set(known))
-        rows = starter.list_motions()["motions"]
+        rows = [r for r in starter.list_motions()["motions"] if "male" in r["bodies"]]
         self.assertEqual([r["motion"] for r in rows], known)
         self.assertEqual([r["motion"] for r in rows if not r["loop"]], ["jump", "punch", "slash", "hit", "roll", "death"])
         # Nothing is installed in the test folder, so the pages to get the packs are named.
         self.assertTrue(all("itch.io" in u for r in rows if r["plays"] == "body" for u in r["missingPacks"]))
-        self.assertEqual(typing.get_args(server.Motion), tuple(known))
+        self.assertLessEqual(set(known), set(typing.get_args(server.Motion)))
 
     def test_bad_requests_stop_before_blender(self):
         with patch.object(starter.background, "_run", side_effect=AssertionError):
