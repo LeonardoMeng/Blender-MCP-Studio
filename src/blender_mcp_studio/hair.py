@@ -170,6 +170,7 @@ def picture(name):
         raise ValueError("Give the full path of a PNG, JPEG or WebP picture")
     if path.is_symlink() or not path.is_file():
         raise ValueError(f"No such picture: {name}")
+    core.fetched(path)
     if path.stat().st_size > MAX_PICTURE:
         raise ValueError("The picture is larger than 32 MiB")
     return path

@@ -1,7 +1,8 @@
 node_modules/
 dist/
-assets/*
-!assets/.gitkeep
+# Assets live in a library outside the code, see docs/ASSET_LIBRARY.md
+/assets/
+/output/
 .studio/
 .env*
 .DS_Store

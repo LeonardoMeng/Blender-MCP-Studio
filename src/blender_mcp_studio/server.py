@@ -22,7 +22,10 @@ fetching = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotent
 
 @server.tool(annotations=readonly)
 async def studio_status() -> dict[str, Any]:
-    """Check local Blender CLI and whether an external bridge is configured."""
+    """Check the local Blender CLI, the asset library and whether an external bridge is configured.
+
+    If the library is not ready, tell the user its problem text. The user chooses the folder.
+    """
     return await asyncio.to_thread(bridge.status)
 
 

@@ -1,11 +1,12 @@
 [project]
 name = "blender-mcp-studio"
-version = "0.3.0a32"
+version = "0.3.0a33"
 requires-python = ">=3.11"
 license = "MIT"
 dependencies = ["mcp>=1.26,<2", "pydantic>=2.11,<3", "httpx>=0.27,<1"]
 
 [project.scripts]
+studio-init = "blender_mcp_studio.setup_cli:main"
 blender-mcp-studio = "blender_mcp_studio.server:main"
 studio-review = "blender_mcp_studio.review:main"
 studio-scan = "blender_mcp_studio.scan_cli:main"

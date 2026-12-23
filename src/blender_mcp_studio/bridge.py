@@ -8,7 +8,7 @@ import subprocess
 import uuid
 
 from .background import selected
-from . import mesh_capture
+from . import core, mesh_capture
 from . import rig_capture
 from . import modifier_capture
 from . import material_capture
@@ -40,7 +40,16 @@ def status():
         version=version,
         bridgeConfigured=bool(os.getenv("STUDIO_UPSTREAM")),
         readOnly=True,
+        library=_library(),
     )
+
+
+def _library():
+    """Where the assets are, or what is missing."""
+    try:
+        return dict(folder=str(core.library_root()), ready=True)
+    except ValueError as e:
+        return dict(folder=None, ready=False, problem=str(e))
 
 
 LIMIT = 20

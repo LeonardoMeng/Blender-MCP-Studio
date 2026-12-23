@@ -8,7 +8,7 @@ Python 0.3.0a28, accepted locally on macOS with Blender 5.3.1. With two MCP tool
 | apply_motion | character, motions (body: idle, walk, wave and [seven game motions](GAME_MOTIONS.md), face: blink, smile, angry, sad, surprised, several allowed), save_as | Saved as a new character file. Every motion is an Action of its own, marked as looping or not. The first body motion and the first face motion are active |
 
 - Both tools run in a separate background Blender and do not touch the scene the user has open. Open or append the returned file when needed.
-- They only write new files and refuse a character name that exists. Characters are stored under characters in the local data folder, or in STUDIO_CHARACTERS.
+- They only write new files and refuse a character name that exists. Characters are stored under characters in the [asset library](ASSET_LIBRARY.md), or in STUDIO_CHARACTERS.
 - The body is the base. Expressions and other capabilities are installed as [character plugins](PLUGINS.md). Face motions need the expression plugin, and a missing one is reported.
 - The bones of all three bodies use [VRM humanoid names](CHIBI_BASE.md#four-layer-specification). Walking loops on the spot.
 
@@ -27,7 +27,7 @@ studio-starter list
 | [Universal Animation Library, Standard](https://quaternius.itch.io/universal-animation-library) | Quaternius | Idle, walk and death for male and female. Run, punch, slash and roll for all bodies |
 | [KayKit Character Animations, Free 1.1](https://kaylousberg.itch.io/kaykit-character-animations) | Kay Lousberg | Idle, walk and death for chibi. Wave, jump and hit for all bodies |
 
-The license inside all three archives is CC0 1.0. Installation checks the SHA-256 and extracts only the files listed in [starter.json](../src/blender_mcp_studio/starter.json) and the license. When an author updates an archive its digest changes, and the content has to be checked again before the list is updated. Packs go to packs in the local data folder by default, or to STUDIO_PACKS.
+The license inside all three archives is CC0 1.0. Installation checks the SHA-256 and extracts only the files listed in [starter.json](../src/blender_mcp_studio/starter.json) and the license. When an author updates an archive its digest changes, and the content has to be checked again before the list is updated. Packs go to packs in the asset library by default, or to STUDIO_PACKS.
 
 ### What the free versions contain
 

@@ -70,7 +70,7 @@ studio-save decline REQUEST_ID --reason "reason"
 - confirm shows the preview path, parts, motions and check results, and writes only after the character name is typed. Outside an interactive terminal it refuses.
 - If the file changed after the request, it refuses and a new request is needed.
 - Saving stores a structure snapshot and the geometric size of every part, and search_assets can then find the character by part name for later reference. The character file stays in the characters folder, so do not move or delete it.
-- The first confirmation creates the asset library in the local data folder, or at the place given by STUDIO_DB. Requests are in the requests folder by default, or in STUDIO_REQUESTS.
+- The first confirmation creates the database studio.db in the [asset library](ASSET_LIBRARY.md), or at the place given by STUDIO_DB. Requests are in the requests folder by default, or in STUDIO_REQUESTS.
 
 This confirmation prevents mistakes by a client and saving without permission. It is not a security boundary: a client that can run any command on the machine could in theory imitate a terminal, so do not allow clients to run studio-save.
 

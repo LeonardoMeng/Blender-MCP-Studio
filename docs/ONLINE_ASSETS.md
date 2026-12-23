@@ -20,7 +20,7 @@ Python 0.3.0a29, accepted locally on macOS with Blender 5.3.1. The client can fi
 | texture | A material in a .blend, with a sample panel tiled at real size |
 | hdri | A world environment in a .blend |
 
-All textures are packed into the file, and units are metres. Files go to online in the local data folder by default, one folder for each asset, or to the folder in STUDIO_ONLINE. The folder name contains resolution and version, so an update by the author does not overwrite the old version.
+All textures are packed into the file, and units are metres. Files go to online in the [asset library](ASSET_LIBRARY.md) by default, one folder for each asset, or to the folder in STUDIO_ONLINE. The folder name contains resolution and version, so an update by the author does not overwrite the old version.
 
 To put a prop into a character's hand, use turn (angles around its own origin) and move (shift in head heights) to bring the handle to the palm:
 
@@ -60,7 +60,7 @@ studio-online import ArmChair_01
 
 ## Program name
 
-Poly Haven offers its API for free, but [requires every program to state its own name in requests](https://polyhaven.com/our-api) and to tell users that the assets come from Poly Haven. The default is a generic name without the project name, which STUDIO_USER_AGENT can change. **It should be changed to the official name before a public release.**
+Poly Haven offers its API for free, but [requires every program to state its own name in requests](https://polyhaven.com/our-api) and to tell users that the assets come from Poly Haven. Requests carry the name Blender MCP Studio. If you run a changed version, set STUDIO_USER_AGENT to its own name.
 
 ## Acceptance record
 

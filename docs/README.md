@@ -7,6 +7,7 @@ Changing something? Read the [rules for contributors](../AGENTS.md).
 
 | Page | Content |
 |---|---|
+| [Asset library](ASSET_LIBRARY.md) | Choosing the folder for your assets, its layout, sharing it with Git LFS |
 | [Bodies and motions](STARTER.md) | Choosing a body, installing packs, applying motions |
 | [Game motions](GAME_MOTIONS.md) | Run, jump, punch, slash, hit, roll and death |
 | [Character plugins](PLUGINS.md) | Expressions, clothes and sway |
@@ -22,6 +23,7 @@ Changing something? Read the [rules for contributors](../AGENTS.md).
 
 | Command | Purpose |
 |---|---|
+| `studio-init` | [Chooses the folder of the asset library](ASSET_LIBRARY.md) |
 | `studio-starter` | [Installs body and motion packs](STARTER.md#installing-the-packs) |
 | `studio-save` | [Confirms saving a character to the library](OUTER_PARTS.md) |
 | `studio-body` | [Generates and checks chibi bodies](CHIBI_BASE.md) |
@@ -58,4 +60,4 @@ What was built in each stage, how it was tested and what was not verified. Numbe
 
 ## Contributing files
 
-Git LFS tracks the 3D, audio and video formats in .gitattributes. Private assets, .studio, databases, backups and .blend files are ignored. Confirm the right to redistribute a file before committing it.
+Assets do not belong in this repository. Keep them in an [asset library](ASSET_LIBRARY.md). The assets folder, .studio, databases, backups and .blend files are ignored, and Git LFS tracks the 3D, audio and video formats in .gitattributes in case a test needs one. Confirm the right to redistribute a file before committing it.

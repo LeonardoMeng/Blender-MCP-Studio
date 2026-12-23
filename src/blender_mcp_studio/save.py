@@ -5,7 +5,6 @@ from datetime import datetime, timezone
 import getpass
 import hashlib
 import json
-import os
 from pathlib import Path
 import re
 import sqlite3
@@ -20,7 +19,7 @@ MAX_PARTS = 32
 
 
 def requests_root():
-    return Path(os.getenv("STUDIO_REQUESTS") or core.data_root() / "requests")
+    return core.location("STUDIO_REQUESTS", "requests")
 
 
 def _now():

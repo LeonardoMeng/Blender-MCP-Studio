@@ -4,7 +4,6 @@ The worker loads its own file again and compares it with the character, so a fil
 when it still shows the same thing.
 """
 
-import os
 import re
 from pathlib import Path
 
@@ -20,7 +19,7 @@ VRM_TERMS = (
 
 
 def exports_root():
-    return Path(os.getenv("STUDIO_EXPORTS") or core.data_root() / "exports")
+    return core.location("STUDIO_EXPORTS", "exports")
 
 
 def judge(made):

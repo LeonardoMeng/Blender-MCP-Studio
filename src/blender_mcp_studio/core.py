@@ -64,12 +64,68 @@ def data_root():
     return base / "blender-mcp-studio"
 
 
+LIBRARY_MARK = "studio-library.json"
+SETUP = "A person chooses the folder for their assets once, outside the code: studio-init FOLDER"
+
+
+def config_path():
+    return data_root() / "config.json"
+
+
+def chosen():
+    """The folder recorded by studio-init, or None."""
+    try:
+        folder = json.loads(config_path().read_text(encoding="utf-8"))["library"]
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError, KeyError, TypeError):
+        folder = None
+    if not isinstance(folder, str) or not folder:
+        raise ValueError(f"Cannot read {config_path()}. Move it away and set the library again. {SETUP}")
+    return folder
+
+
+def library_root():
+    """The asset library of the user. There is no default, and nothing is created here."""
+    folder = os.getenv("STUDIO_LIBRARY") or chosen()
+    if not folder:
+        raise ValueError(f"No asset library is set. {SETUP}")
+    root = Path(folder)
+    if not root.is_absolute():
+        raise ValueError(f"STUDIO_LIBRARY must be a full path, not {folder}")
+    if not root.is_dir():
+        raise ValueError(f"The asset library {root} was not found. Connect its drive, or choose another folder. {SETUP}")
+    if not (root / LIBRARY_MARK).is_file():
+        raise ValueError(f"{root} is not set up as an asset library. {SETUP}")
+    return root
+
+
+def location(variable, name):
+    """A place inside the library, unless its own variable points elsewhere."""
+    own = os.getenv(variable)
+    return Path(own) if own else library_root() / name
+
+
 def library_path():
-    return Path(os.getenv("STUDIO_DB") or data_root() / "studio.db")
+    return location("STUDIO_DB", "studio.db")
 
 
 def asset_path(file):
-    return Path(os.getenv("STUDIO_ASSETS") or data_root() / "assets") / file
+    return location("STUDIO_ASSETS", "assets") / file
+
+
+def is_pointer(path):
+    """Git LFS leaves a short text in place of a file that it has not downloaded."""
+    if path.stat().st_size > 1024:
+        return False
+    with path.open("rb") as stream:
+        return stream.read(40).startswith(b"version https://git-lfs")
+
+
+def fetched(path):
+    if path.is_file() and is_pointer(path):
+        raise ValueError(f"{path.name} is only a Git LFS pointer. Run git lfs pull in the asset library")
+    return path
 
 
 def measure(file: str):
@@ -89,6 +145,7 @@ def measure(file: str):
     before = path.lstat()
     if not stat.S_ISREG(before.st_mode):
         raise ValueError("Expected a regular file")
+    fetched(path)
 
     def opener(name, flags):
         return os.open(
@@ -166,7 +223,7 @@ def measure_stream(stream, file, checkpoint=None):
 
 
 def folder(file, digest):
-    root = Path(os.getenv("STUDIO_REVIEWS") or data_root() / "reviews")
+    root = location("STUDIO_REVIEWS", "reviews")
     return root / hashlib.sha256(file.encode()).hexdigest() / digest
 
 

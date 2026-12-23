@@ -79,6 +79,15 @@ def place(request, target):
     absent = [i.name for i in bpy.data.images if i.source == "FILE" and not i.packed_file]
     if absent:
         raise RuntimeError(f"Missing textures: {absent}")
+    for image in bpy.data.images:
+        # The images are inside the file now. Do not keep the folders of this computer with them.
+        if image.packed_file:
+            name = image.filepath.replace("\\", "/").rsplit("/", 1)[-1]
+            # Blender writes the whole text buffer, so a long path first wipes the rest of the old one.
+            for path in ("x" * 1000, f"//{name}"):
+                for packed in image.packed_files:
+                    packed.filepath = path
+                image.filepath_raw = path
     bpy.context.view_layer.update()
     add_mounts(rig, body, collection, request["mounts"])
     bpy.ops.wm.save_as_mainfile(filepath=target, compress=True, check_existing=False)

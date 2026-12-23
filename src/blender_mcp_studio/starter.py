@@ -6,7 +6,6 @@ Every result is a new .blend in the characters folder. Nothing is overwritten or
 import argparse
 import hashlib
 import json
-import os
 from pathlib import Path
 import re
 import shutil
@@ -24,11 +23,11 @@ LIMITS = dict(lowest=-0.01, loopGap=0.02, travel=0.005, crossingFaces=0.005, ope
 
 
 def packs_root():
-    return Path(os.getenv("STUDIO_PACKS") or core.data_root() / "packs")
+    return core.location("STUDIO_PACKS", "packs")
 
 
 def characters_root():
-    return Path(os.getenv("STUDIO_CHARACTERS") or core.data_root() / "characters")
+    return core.location("STUDIO_CHARACTERS", "characters")
 
 
 def _digest(path):
@@ -88,7 +87,14 @@ def _source(pack, file):
             f"Pack not installed: {info['title']}. A person can download the free version from "
             f"{info['url']} and run: studio-starter install ARCHIVE.zip"
         )
-    return packs_root() / pack / file
+    return _whole(pack) / file
+
+
+def _whole(pack):
+    folder = packs_root() / pack
+    for name in DATA["packs"][pack]["files"]:
+        core.fetched(folder / name)
+    return folder
 
 
 def _character(name, *, new):
@@ -99,7 +105,7 @@ def _character(name, *, new):
         raise ValueError(f"Character {name} already exists. Choose another name")
     if not new and (path.is_symlink() or not path.is_file()):
         raise ValueError(f"No character named {name}. Create it with choose_body")
-    return path
+    return path if new else core.fetched(path)
 
 
 def bones(rig):
@@ -264,7 +270,7 @@ def _clips(rig, motions):
                 loop=DATA["motionInfo"][name]["loop"],
                 crossing=DATA["motionInfo"][name].get("crossing"),
                 pack=pack,
-                file=str(packs_root() / pack / file) if installed()[pack] else None,
+                file=str(_whole(pack) / file) if installed()[pack] else None,
                 source={k: info[k] for k in ("title", "author", "url", "license")}
                 | dict(clip=clip),
             )

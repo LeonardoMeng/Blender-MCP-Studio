@@ -2,12 +2,16 @@ import { createHash, randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
 import { mkdir, open, readFile, readdir, writeFile } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 
-const project = fileURLToPath(new URL('../', import.meta.url));
-const root = resolve(process.env.STUDIO_ASSETS || join(project, 'assets'));
-const ledger = resolve(process.env.STUDIO_REVIEWS || join(project, '.studio/reviews'));
+// Assets are never expected next to the code. The user names their folder.
+function place(variable: string, name: string) {
+  const own = process.env[variable];
+  if (own) return resolve(own);
+  const library = process.env.STUDIO_LIBRARY;
+  if (!library) throw Error(`No asset library is set. Set STUDIO_LIBRARY or ${variable} to a folder`);
+  return join(resolve(library), name);
+}
 export const filename = z
   .string()
   .min(5)
@@ -37,7 +41,7 @@ async function measure(input: string) {
   const file = filename.parse(input);
   if (basename(file) !== file) throw Error('Invalid asset name');
   const handle = await open(
-    join(root, file),
+    join(place('STUDIO_ASSETS', 'assets'), file),
     constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
   );
   try {
@@ -106,7 +110,7 @@ async function measure(input: string) {
 }
 
 function folder(file: string, sha256: string) {
-  return join(ledger, createHash('sha256').update(file).digest('hex'), sha256);
+  return join(place('STUDIO_REVIEWS', 'reviews'), createHash('sha256').update(file).digest('hex'), sha256);
 }
 export async function inspect(file: string) {
   const info = await measure(file),

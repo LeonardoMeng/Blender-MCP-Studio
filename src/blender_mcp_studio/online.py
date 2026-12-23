@@ -35,15 +35,15 @@ _catalogs = {}
 
 
 def online_root():
-    return Path(os.getenv("STUDIO_ONLINE") or core.data_root() / "online")
+    return core.location("STUDIO_ONLINE", "online")
 
 
 # Network
 
 
 def _client():
-    # Poly Haven asks every program to name itself. The operator decides under which name.
-    agent = os.getenv("STUDIO_USER_AGENT") or "cc0-asset-client/1.0 (MCP asset search for Blender)"
+    # Poly Haven asks every program to name itself.
+    agent = os.getenv("STUDIO_USER_AGENT") or "Blender MCP Studio"
     return httpx.Client(
         headers={"User-Agent": agent}, timeout=30, transport=httpx.HTTPTransport(retries=2)
     )

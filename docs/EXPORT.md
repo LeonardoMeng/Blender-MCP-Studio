@@ -14,7 +14,7 @@ GLB comes first because it is the preferred delivery format of the [architecture
 {"character": "cat girl", "format": "vrm", "author": "author name"}
 ```
 
-- Files go to exports in the data folder, or to the folder in STUDIO_EXPORTS. Files of the same name are not overwritten. Use save_as for another name.
+- Files go to exports in the [asset library](ASSET_LIBRARY.md), or to the folder in STUDIO_EXPORTS. Files of the same name are not overwritten. Use save_as for another name.
 - Body motions and face motions are separate clips. Play one body clip and one face clip together to combine them, such as waving with a smile. Viewers that can only play one clip do not show the combination.
 - VRM must name an author. The client asks the user and does not fill it in. The usage terms default to the strictest set: only the author may use it, with no commercial use, modification or redistribution. To relax them, the user edits the file in a VRM tool.
 - Sources and licenses of body, parts and motions are written inside the file. VRM keeps them in its field for third-party licenses.

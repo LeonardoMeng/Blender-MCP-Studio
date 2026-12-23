@@ -4,7 +4,7 @@ An MCP server that lets AI clients such as Claude Code and Codex build animated 
 
 You describe a character in a sentence. The client picks a body, adds a face, clothes and hair, applies motions, checks the result from several sides and exports a GLB or VRM file.
 
-> **Status: alpha (0.3.0a32).** The character tools were tested on macOS with Blender 5.3.1. Windows and Linux have only been tested for installation and the basic asset checks of an earlier version. Tools and file formats may still change.
+> **Status: alpha (0.3.0a33).** The character tools were tested on macOS with Blender 5.3.1. Windows and Linux have only been tested for installation and the basic asset checks of an earlier version. Tools and file formats may still change.
 
 ## What it can do
 
@@ -34,6 +34,16 @@ uv pip install --python .venv -e .
 ```
 
 On macOS, Blender is expected in `/Applications`. On other systems the `blender` command on your PATH is used. Set `BLENDER_BIN` to use another one.
+
+### Choose your asset library
+
+Models, packs and characters live in a folder of your own, apart from the code. Choose it once, before you connect a client:
+
+```sh
+.venv/bin/studio-init ~/my-3d-assets
+```
+
+The folder can be new, or a clone of a library you already keep in Git. There is no default: until a folder is set, the tools that need it stop and say so. See [the asset library](docs/ASSET_LIBRARY.md) for its layout and for sharing it with Git LFS.
 
 ### Connect Claude Code
 
@@ -113,19 +123,21 @@ Finished characters are only added to your library after you confirm them yourse
 ## Your data
 
 - Assets, characters and exports stay on your computer, and Studio uploads none of them. Only the online asset tools use the network, to search and download from Poly Haven. Your AI client may send text and preview pictures to its model provider under its own terms.
-- Files are kept in `blender-mcp-studio` in your user data folder: `~/Library/Application Support` on macOS, `~/.local/share` on Linux, `%LOCALAPPDATA%` on Windows.
+- Files are kept in the [asset library](docs/ASSET_LIBRARY.md) you chose with `studio-init`. Only the path to it is stored in `blender-mcp-studio` in your user data folder.
 - Only analyze `.blend` files you trust. Studio disables their auto-run scripts, but Blender has no sandbox.
 
-These variables change the default locations:
+These variables point elsewhere, for the whole library or for one kind of file:
 
 | Variable | Location of |
 |---|---|
+| `STUDIO_LIBRARY` | The asset library, instead of the folder chosen with `studio-init` |
 | `STUDIO_CHARACTERS` | Character files |
 | `STUDIO_EXPORTS` | Exported files |
 | `STUDIO_PACKS` | Installed packs |
 | `STUDIO_ONLINE` | Downloaded online assets |
-| `STUDIO_ASSETS` | GLB files for `inspect_glb` |
+| `STUDIO_ASSETS` | GLB files for `inspect_glb` and `attach_parts` |
 | `STUDIO_REVIEWS` | Review records |
+| `STUDIO_REQUESTS` | Requests to save a character |
 | `STUDIO_DB` | The library database used by the search tools |
 
 ## Reading an open scene
