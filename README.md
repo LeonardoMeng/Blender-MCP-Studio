@@ -4,7 +4,7 @@ An MCP server that lets AI clients such as Claude Code and Codex build animated 
 
 You describe a character in a sentence. The client shows you which parts it sees and how they move. Once you agree, it chooses a body, makes face, clothes and hair, applies motions, checks the result from several sides and exports a GLB or VRM file.
 
-> **Status: alpha (0.3.0a35).** The character tools were tested on macOS with Blender 5.3.1. Windows and Linux have only been tested for installation and the basic asset checks of an earlier version. Tools and file formats may still change.
+> **Status: alpha (0.3.0a36).** The character tools were tested on macOS with Blender 5.3.1. Windows and Linux have only been tested for installation and the basic asset checks of an earlier version. Tools and file formats may still change.
 
 ## What it can do
 

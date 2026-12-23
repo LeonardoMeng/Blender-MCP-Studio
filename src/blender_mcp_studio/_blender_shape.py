@@ -250,10 +250,12 @@ def compare(rig, height, request, target):
 
 
 def choose(places):
-    """The worst ones, but not all from one view, because each view shows other faults."""
-    out = []
+    """The worst ones, but not all from one view or about one part, because then the others stay unseen."""
+    out, parts = [], {}
     for spot in sorted(places, key=lambda p: -p["score"]):
-        if len(out) < PLACES and sum(o["view"] == spot["view"] for o in out) < max(3, PLACES // 2):
+        used = parts.get(spot["part"], 0)
+        if len(out) < PLACES and sum(o["view"] == spot["view"] for o in out) < PLACES // 2 and used < 2:
+            parts[spot["part"]] = used + 1
             out.append(spot)
     return out
 

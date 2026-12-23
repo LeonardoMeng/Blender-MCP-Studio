@@ -270,7 +270,7 @@ def _words(spot):
     part = spot["part"] or "the model"
     said = dict(
         color=f"The picture shows {spot.get('picture')} here, the model {spot.get('model')}. In front is {part}: is it in the way, too large, or painted wrong?",
-        missing=f"The picture has something of {spot.get('picture')} here, the model nothing",
+        missing=f"The picture has something of {spot.get('picture')} here, the model nothing" + (f". {spot['part']} has this color nearby: is it in the wrong place or too small?" if spot["part"] else ""),
         extra=f"{part} reaches where the picture is empty",
         plainer=f"The picture has lines, folds or a pattern here, {part} is plain",
         busier=f"{part} has lines or shapes here that the picture does not have",

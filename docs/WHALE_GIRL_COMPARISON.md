@@ -125,3 +125,36 @@ Same day, Studio 0.3.0a35, same sheet. The part table was [confirmed first](PLAN
 | For information: time | 12:45 | 15:55 | 25:07 and 0:31 for the table |
 
 Run 2 has 0.921 and 11.8 in the table above, because its walk was captured one frame earlier. **The two Studio runs score the same, so more triangles did not bring the result measurably closer to the picture.** By eye hair ends and outlines are cleaner. The headdress still looks like a row of beads, the side hair still covers part of the eye in the side view, and by its own report hands briefly touch the side hair in the walk.
+
+# Fourth run: faults that the scores did not show
+
+Same day, Studio 0.3.0a36 in development, same sheets, same simple prompt, fresh conversations. **One run for each character**, and mcp-for-blender was not run again. The scores are calculated exactly as before, on the first frame of the walk.
+
+| | mcp-for-blender | Studio before | Studio now |
+|---|---|---|---|
+| Whale girl, overlap | 0.901 | 0.920 | 0.930 |
+| Whale girl, color difference | 12.9 | 11.9 | 10.8 |
+| Fox, overlap | 0.788 | 0.791 | 0.791 |
+| Fox, color difference | 17.9 | 13.1 | 12.5 |
+| For information: triangles, whale and fox | 280,000 and 138,000 | 716,000 and 126,000 | 854,000 and 510,000 |
+| For information: time, whale and fox | 12:45 and 8:56 | 25:07 and 7:24 | 27:24 and 14:17 |
+
+Studio before is the third run for the whale girl and the second round for the fox. **The scores move little, and one run each is within what chance can do.** The relaxed arms also bring the first frame of the walk closer to the pose of the picture, which helps the overlap without better shapes.
+
+## What changed by eye
+
+| Fault | Cause | Now |
+|---|---|---|
+| Grey faces | Undersides point away from the light, which darkens paint that already is right | Gone in both, also in exported files |
+| Eye behind hair in the side view | Made by the client, but no score showed it | The comparison names the place and the lock. The eye is visible in both. In the whale girl its shape still differs, in the fox the bangs still cover a little |
+| Arms held wide in the walk | The source clip belongs to a stocky figure | Arms hang as in the picture, on average 28 degrees below the T pose before and about 50 to 57 now |
+| Hands through the side of cuffs | Wrists bent by up to 58 degrees | At most 10 degrees, and no finding in either walk. The new check finds the fault in the older files |
+| Headdress like beads | A tube with waves | A ruffle with scalloped edge, also from the side and back. Its folds are more regular than in the picture |
+
+## What is still different
+
+- Whale girl: the back hair is flatter and its waves are weaker than in the picture, and weaker than in the third run. The tail is mostly hidden from behind. Side curls touch the arm slightly.
+- Fox: the tail is a compromise, because the views of the sheet do not agree on it. Hair shows beside the cheeks in the front view. The hood touches an arm in the walk.
+- Painted faces still cannot blink.
+
+The second change to the list, at most two entries for each part, was made between the two runs: in the fox run the tail alone filled most of the list.

@@ -101,6 +101,12 @@ def find(drawn, seen, want, have, ground, chin, part_at):
             usual = np.argsort(np.abs(shades - np.median(shades, axis=0)).sum(1), kind="stable")[: max(9, len(area) // 2)]
             chosen = usual[:: max(1, len(usual) // 12)]
             parts = [p for i in chosen if (p := part_at((columns[i] + 0.5) * step, (rows[i] + 0.5) * step))]
+        else:  # The part may only lie elsewhere, so look for its color nearby
+            wanted = np.median(mean[0][rows, columns], axis=0)
+            like = np.argwhere(inside[1] & (np.abs(mean[1] - wanted).max(2) < 0.1))
+            far = np.hypot(like[:, 0] - rows.mean(), like[:, 1] - columns.mean())
+            reach = max(np.ptp(rows), np.ptp(columns)) + 6
+            parts = [p for i in np.argsort(far, kind="stable")[:9] if far[i] < reach and (p := part_at((like[i, 1] + 0.5) * step, (like[i, 0] + 0.5) * step))]
         item = dict(
             kind=kind, part=max(set(parts), key=parts.count) if parts else None,
             box=[int(columns.min() * step), int(rows.min() * step), int((columns.max() + 1) * step), int((rows.max() + 1) * step)],

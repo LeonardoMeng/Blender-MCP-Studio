@@ -25,6 +25,27 @@
 
 Shapes are made in the pose of the picture, with hanging arms, and stored in the T pose. Outlines are a modifier in Blender and become faces in exported files. Hanging cloth such as skirt, petticoat and apron shares one set of swinging bones, and so do all locks of one hair zone.
 
+## How differences are found
+
+`match` and `color` are means over a whole view. They hardly change when a lock of hair hides an eye, so they are not enough to correct a character. Every comparison therefore also returns `differences`, at most eight, worst first:
+
+| Kind | Meaning |
+|---|---|
+| color | A connected area with another color, such as hair in front of the face |
+| missing, extra | An area that only the picture or only the model has |
+| plainer, busier, drawing | Color and outline fit, but folds, lines or patterns do not |
+
+Each one names the view, the place in pixels and the part in front. A second picture shows all of them enlarged, the reference above and the model below. Areas on the head count twice when they are ranked. The means are calculated as before and stay comparable with earlier results.
+
+The search only points at places. It does not know whether a difference matters: a tail that lies in another place on purpose is listed too.
+
+## Light, arms and wrists
+
+- **Undersides stay as light as the paint.** Normals that point down are turned level, so a face does not go grey towards the chin. Exported files keep this. `shaded=True` turns it off for a part.
+- **Arms hang as in the picture** in idle and walk of the chibi body, on average, unless a hand would then enter clothes or hair. The bend of the elbows is halved.
+- **Wrists of the chibi body bend by 10 degrees at most**, except in motions made for a held item. The short hand would leave a sleeve through its side.
+- **Hands are checked against everything visible** by `apply_motion`, `preview_motion` and `check_character`: a hand that cuts through its sleeve, a skirt or hair is named with its frame.
+
 ## Scripts and safety
 
 The client writes the scripts, so Studio treats them as untrusted:
@@ -42,4 +63,4 @@ On Linux there is no such lock yet, so scripts are refused. Setting `STUDIO_UNLO
 
 - Faces that are painted on a free head cannot blink or change expression. The expression plugin needs the visible base body.
 - Scripts can copy the reference onto the model. Only use pictures you have the right to use.
-- The checks measure joints, floor, gaps and collisions of the guide body. They do not find every place where two free shapes pass through each other, so look at `preview_motion`.
+- The checks measure joints, floor, gaps and collisions of the guide body. Of the free shapes only hands are measured against other parts. Look at `preview_motion` for the rest, such as legs in a skirt.
