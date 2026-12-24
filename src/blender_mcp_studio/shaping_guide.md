@@ -66,7 +66,7 @@ Paint what makes a drawing: for eyes a white, iris run, pupil, two or more highl
 
 shape can be a list of (shape, paint). A part with the same name is replaced, `studio.remove(name)` deletes one. Choose how it follows:
 
-- `on='hair'` or another mount: rigid. Head, ears, headdress, bows and hats go on 'hair', tails on 'tail', wings on 'back'. Make a tail with stem, fin or tuft as one part, a list of shapes, because each part swings on its own.
+- `on='hair'` or another mount: rigid. Head, ears, headdress, bows and hats go on 'hair', tails on 'tail', wings on 'back'. Make a tail with stem, fin or tuft as one part, a list of shapes, because each part swings on its own. Plates and fins that stand over shoulder armor take wear=['leftShoulder'] and wear=['rightShoulder'], one part each, so that shoulderFollow in adjust of apply_motion turns them with the arm.
 - `hair='cap' | 'bangs' | 'left' | 'right' | 'back' | 'tails'`: hair. Everything but cap and bangs swings if it is long. Left and right are the character's own and need a part each. All locks of one zone swing together, so make as many parts as you like.
 - `wear='body'`: bends with the nearest parts of the body. Dresses, trunk. Name bones where neighbours must not pull: `wear=['leftUpperArm', 'leftLowerArm', 'leftHand', 'leftShoulder']` for a left sleeve, `wear=['leftLowerLeg', 'leftFoot', 'leftToes']` for a left shoe.
 - `hang=True` with wear: cloth that falls from the hips, such as skirt, petticoat and apron. It swings together. A number instead sets the height where it starts.

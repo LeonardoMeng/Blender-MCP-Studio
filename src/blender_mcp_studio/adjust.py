@@ -25,6 +25,8 @@ class Adjust(Arm):
     left: Arm | None = Field(None, description="Only for the left arm of the character, in place of the values for both")
     right: Arm | None = Field(None, description="Only for the right arm of the character")
     lean: float = Field(0, ge=-45, le=45, description="Degrees to lean the trunk forward, below 0 back")
+    chestTwist: float = Field(0, ge=-45, le=45, description="Degrees that the chest turns along with the arms when they swing furthest. Keeps the arms out of the back, and looks livelier")
+    shoulderFollow: float | None = Field(None, ge=0, le=1, description="Share of the swing of the arm that the shoulder rolls along with, in place of its own movement. 0 holds it still. For armor or wings bound to leftShoulder and rightShoulder, so that they give way to the arm")
     kneeBend: Annotated[float, Field(ge=30, le=180)] | None = Field(None, description="Most degrees that a knee may bend while its foot is in the air")
     stride: float = Field(1, ge=0.3, le=1.5, description="Factor for how far the feet move forward and back")
     bounce: float = Field(1, ge=0, le=2, description="Factor for how deep the hips sink below their highest point. Below 1 crouches less on every step, which also leaves room for kneeBend")
@@ -41,5 +43,5 @@ def filled(wish):
     if not any(v != {} for v in given.values()):
         return None
     both = PLAIN | {k: v for k, v in given.items() if k in PLAIN}
-    whole = {k: getattr(wish, k) for k in ("lean", "kneeBend", "stride", "bounce", "speed")}
+    whole = {k: getattr(wish, k) for k in ("lean", "chestTwist", "shoulderFollow", "kneeBend", "stride", "bounce", "speed")}
     return both | whole | {s: given.get(s, {}) for s in ("left", "right")}

@@ -53,6 +53,8 @@ Since 0.3.0a39, `adjust` in apply_motion changes a body motion to fit the charac
 | wristBend, wristTwist | Most degrees that the hand may bend or roll against the forearm |
 | left, right | The values above for one arm only |
 | lean | Degrees to lean the trunk forward, below 0 back. The head keeps half of its look ahead |
+| chestTwist | Degrees that the chest turns along with the arms when they swing furthest. The arms keep their direction, which keeps them out of the back |
+| shoulderFollow | Share of the swing of the arm, 0 to 1, that the shoulder rolls along with, in place of its own movement. Bind wings and plates above shoulder armor to leftShoulder and rightShoulder, then they give way to the arm |
 | kneeBend | Most degrees that a knee may bend while its foot is in the air |
 | stride | Factor for how far the feet move forward and back |
 | bounce | Factor for how deep the hips sink below their highest point |
@@ -79,7 +81,7 @@ Since 0.3.0a39, `adjust` in apply_motion changes a body motion to fit the charac
 | Three bodies with seven motions each | No warnings in all 21 combinations, no findings in preview_motion, lowest point not below the floor, sliding below 3% of the body height |
 | Existing idle, walk and wave | Results match the existing tests |
 | Chibi run | The KayKit run chosen first made the chibi body almost kneel, with the lower legs passing through the hips. This disappeared after switching to the Quaternius jog |
-| Adjusting a bulky robot | Same shape before and after. Hands in the thigh armor: walk 4.9% of their faces to none, wave 17% to none. Run: lean 20 to 30 degrees down to 8 to 18, knee at most 122 degrees down to about 100, no sliding found by preview_motion. The shin armor still meets the thigh when the knee is bent most |
+| Adjusting a bulky robot | Same shape before and after. Hands in the thigh armor: walk 4.9% of their faces to none, wave 17% to none. Run: lean 20 to 30 degrees down to 8 to 18, knee at most 122 degrees down to about 100, no sliding found by preview_motion. The shin armor still meets the thigh when the knee is bent most. With chestTwist 20, shoulderFollow 0.8 and the wing plates bound to the shoulders, the upper arm no longer enters the back plate, and the part of the plates hidden in the shoulder armor falls from 27% to 2% |
 | Slash with a sword | No intersections for male and female, with the blade pointing the right way. The hilt passes through the waist of the chibi body in the lunge |
 | Chibi with cat ears and twin tails, clothes, expression and sway | All seven motions play, and hair, tail and skirt swing along. The intersections in the next table remain |
 | GLB export | Twelve motions match the original character after loading again, with correct loop flags |

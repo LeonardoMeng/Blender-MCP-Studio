@@ -131,6 +131,42 @@ def trunk(frames, degrees):
                 turns[name] = about((1, 0, 0), degrees * (0.5 if name in ("spine", "head") else 1)) @ turns[name]
 
 
+def twist(frames, degrees):
+    """Turn the chest with the arms, forward on the side whose arm is forward.
+
+    The arms keep their direction, so the back gets out of the way of the arm that swings back.
+    """
+    left, right = (
+        [-(f["turns"][side + "UpperArm"] @ Vector((x, 0, 0))).y for f in frames] for side, x in SIDES.items()
+    )
+    apart = [a - b for a, b in zip(left, right)]
+    middle = (min(apart) + max(apart)) / 2
+    most = max(0.2, max(apart) - middle)  # Hardly any movement stays hardly any
+    for frame, value in zip(frames, apart):
+        turns = frame["turns"]
+        for name, part in dict(spine=0.5, chest=1, upperChest=1, neck=0.5, leftShoulder=1, rightShoulder=1).items():
+            if name in turns:
+                turns[name] = about((0, 0, 1), -degrees * part * (value - middle) / most) @ turns[name]
+
+
+def follow(frames, share):
+    """Roll each shoulder forward and back with its arm, so armor on both keeps its place to each other.
+
+    This takes the place of what the shoulder does in the motion. A shrug would push armor into the neck.
+    """
+    for frame in frames:
+        turns = frame["turns"]
+        chest = turns[next(n for n in ("chest", "upperChest", "spine") if n in turns)]
+        if "chest" in turns and "upperChest" in turns:  # One stiff piece, or the shoulders slide along the armor
+            chest = mean([chest, turns["upperChest"]])
+            turns["chest"], turns["upperChest"] = chest.copy(), chest.copy()
+        for side, x in SIDES.items():
+            if side + "Shoulder" in turns:
+                way = chest.inverted() @ turns[side + "UpperArm"] @ Vector((x, 0, 0))
+                back = math.degrees(math.asin(max(-1, min(1, way.y))))
+                turns[side + "Shoulder"] = chest @ about((1, 0, 0), share * back)
+
+
 def strides(frames, side, factor):
     """Move the ankles, because the legs are bent towards them afterwards."""
     ways = [f["track"][side]["way"] for f in frames]
@@ -202,6 +238,10 @@ def adjust(frames, wish, loop):
     for side in SIDES:
         arms(frames, side, wish | wish[side])
         strides(frames, side, wish["stride"])
+    if wish["chestTwist"]:
+        twist(frames, wish["chestTwist"])
+    if wish["shoulderFollow"] is not None:
+        follow(frames, wish["shoulderFollow"])
     return tempo(frames, wish["speed"], loop) if wish["speed"] != 1 else frames
 
 

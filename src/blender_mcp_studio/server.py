@@ -402,7 +402,7 @@ async def apply_motion(
 
     adjust changes a body motion of a person to fit the character, for example
     {"run": {"lean": -10, "kneeBend": 90, "armsOut": 5}}. Use it when a hand meets a leg or armor, when
-    arms stand too far out, or when the tempo or weight is wrong, before changing the shape of
+    arms stand too far out, when they swing into the back (chestTwist), or when the tempo or weight is wrong, before changing the shape of
     the character. pose in the result gives the smallest and largest degrees of the finished motion, so
     apply once, read it, then adjust. Values always count from the ready motion, not from the
     last call, so pass everything again.

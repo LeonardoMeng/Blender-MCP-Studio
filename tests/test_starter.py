@@ -294,8 +294,8 @@ class WithPacks(Folder):
             starter.choose_body("male", "a", binary=BIN)
             starter.apply_motion("a", ["walk", "run"], "plain", binary=BIN)
             wishes = dict(
-                walk=dict(armsOut=15, armsForward=20, armSwing=0.3, fingerBend=0, stride=0.7, speed=0.5),
-                run=dict(lean=-12, elbowBend=0.5, kneeBend=80, bounce=0.3),
+                walk=dict(armsOut=15, armsForward=20, armSwing=0.3, fingerBend=0, stride=0.7, speed=0.5, shoulderFollow=1),
+                run=dict(lean=-12, elbowBend=0.5, kneeBend=80, bounce=0.3, chestTwist=20),
             )
             rows = starter.apply_motion("a", ["walk", "run"], "b", wishes, binary=BIN)["motions"]
             seen = preview.preview_motion("b", "walk", binary=BIN)
@@ -315,6 +315,11 @@ class WithPacks(Folder):
         self.assertAlmostEqual(share("run", "elbow", "mean"), 0.5, delta=0.1)
         self.assertLess(change("run", "knee", "high"), -10)
         self.assertLess(share("run", "hips", "range"), 0.7)
+        self.assertAlmostEqual(new["run"]["together"] - old["run"]["together"], 40, delta=12)
+        self.assertAlmostEqual(share("run", "swing", "range"), 1, delta=0.15)
+        # The shoulder rolls forward with the arm.
+        self.assertGreater(new["walk"]["pitch"]["mean"], 5)
+        self.assertAlmostEqual(new["walk"]["roll"]["mean"], -new["walk"]["pitch"]["mean"], delta=2)
         # The result tells the same as the bones.
         self.assertAlmostEqual(rows[1]["pose"]["left"]["kneeBend"][1], new["run"]["knee"]["high"], delta=2)
 
