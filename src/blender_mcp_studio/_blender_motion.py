@@ -11,6 +11,7 @@ from mathutils import Matrix, Quaternion, Vector
 from mathutils.bvhtree import BVHTree
 
 sys.path.append(str(Path(__file__).resolve().parent))
+import _blender_adjust  # noqa: E402
 import _blender_face  # noqa: E402
 import _blender_gait  # noqa: E402
 import _blender_feet  # noqa: E402
@@ -280,8 +281,9 @@ class Poser:
             for bone, value in turns.items():
                 if index and bone not in frame["turns"]:
                     continue
-                if bone in before:
-                    value.make_compatible(before[bone])
+                # Not make_compatible, which gives NaN when two frames are almost the same.
+                if bone in before and value.dot(before[bone]) < 0:
+                    value = -value
                 before[bone] = value
                 pose = self.rig.pose.bones[bone]
                 pose.rotation_quaternion = value
@@ -587,6 +589,9 @@ def apply(request, target):
         return dict(missing=dict(motions=wrong, body=have["body"]))
     able = set(request["bodies"].get(have["body"], []))
     able.update(c for uid in have["installed"] for c in request["provides"][uid])
+    wishes = request["adjust"]
+    if wishes and animal:
+        return dict(missing=dict(adjust=sorted(wishes), body=have["body"]))
     lacking = {m: sorted(set(n) - able) for m, n in request["needs"].items() if set(n) - able}
     if lacking:
         return dict(missing=dict(capabilities=lacking, body=have["body"]))
@@ -601,7 +606,7 @@ def apply(request, target):
         if animal:
             out = _blender_gait.move(rig, body, list(request["needs"]), known, fps, sways)
         else:
-            out = move(rig, body, motions, fps, sways) if motions else {}
+            out = move(rig, body, motions, fps, sways, wishes) if motions else {}
     face, playing = request["face"], _blender_face.playing()
     if not face and playing in request["faces"]:
         # Fit the face motion that is already there to the new body loop.
@@ -613,7 +618,7 @@ def apply(request, target):
     return dict(motions=out, active=dict(body=active and active.name, face=_blender_face.playing()))
 
 
-def move(rig, body, motions, fps, sways):
+def move(rig, body, motions, fps, sways, wishes):
     scene = bpy.context.scene
     sampled = {}
     kinds = ("objects", "actions", "meshes", "armatures", "materials", "images", "collections")
@@ -653,16 +658,25 @@ def move(rig, body, motions, fps, sways):
             sampled[name] = _blender_hands.calm(sampled[name])
             if motion["relaxed"]:
                 sampled[name], lowered, straight = _blender_hands.relax(poser, hands, sampled[name], hang)
+        wish = wishes.get(name)
+        if wish:
+            sampled[name] = _blender_adjust.adjust(sampled[name], wish, loop)
         planted, shifts = _blender_feet.plant(poser, contacts, legs, sampled[name], loop)
+        if wish and wish["kneeBend"] is not None:
+            planted = _blender_adjust.knees(poser, contacts, legs, planted, wish["kneeBend"])
         bent = _blender_feet.turned(sampled[name], planted)
         frames, opened = clear(poser, contacts, legs, planted)
         if not loop:
             frames = _blender_feet.support(poser, contacts, legs, frames)
         action = poser.write(frames, name, loop)
+        pose = _blender_adjust.describe(rig, frames)
         count = len(frames) - 1
         offset = ground(rig, contacts, action, count)
         action["studio_source"] = json.dumps(motion["source"])
         out[name] = dict(pack=motion["pack"], loop=loop, frames=count, seconds=count / fps, opened=opened, lowered=lowered, elbowsStraightened=straight, legsBent=bent, groundOffset=offset)
+        out[name]["pose"] = pose
+        if wish:
+            action["studio_adjust"] = json.dumps(wish)
         out[name] |= measure(contacts, count) | dict(hands=hands.worst(range(0, count + 1, 2)))
         action.use_frame_range, action.use_cyclic = True, loop
         action.frame_start, action.frame_end = 0, count

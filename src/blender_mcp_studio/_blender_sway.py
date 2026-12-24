@@ -642,8 +642,9 @@ def write(rig, chains, places, seen, solved, unit):
                 now = (Vector(rows[index][i + 1]) - Vector(rows[index][i])) * unit
                 turn = carried.rotation_difference(now) @ base
                 value = (above @ rest[i]).inverted() @ turn @ rest[i]
-                if keys[bone]:
-                    value.make_compatible(keys[bone][-1])
+                # Not make_compatible, which gives NaN when two frames are almost the same.
+                if keys[bone] and value.dot(keys[bone][-1]) < 0:
+                    value = -value
                 keys[bone].append(value)
                 above = turn
         for bone, values in keys.items():

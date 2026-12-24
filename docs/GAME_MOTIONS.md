@@ -42,6 +42,28 @@ Since 0.3.0a38, from [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-ap
 - Walk is calmer than before on the chibi body. Long hair at the sides swings about 1 cm instead of 8 cm, twin tails and a cat tail swing more than before.
 - pickup and opendoor move an empty hand. Things are not grabbed, and there is no door.
 
+## Adjusting a motion
+
+Since 0.3.0a39, `adjust` in apply_motion changes a body motion to fit the character, for example `{"run": {"lean": -12, "kneeBend": 80, "armsOut": 4}}`. Without it nothing changes.
+
+| Value | Meaning |
+|---|---|
+| armsOut, armsForward | Degrees to move the whole arm away from the body or forward, below 0 the other way |
+| armSwing, elbowBend, fingerBend | Factors for the swing of the arm and the bend of elbow and fingers |
+| wristBend, wristTwist | Most degrees that the hand may bend or roll against the forearm |
+| left, right | The values above for one arm only |
+| lean | Degrees to lean the trunk forward, below 0 back. The head keeps half of its look ahead |
+| kneeBend | Most degrees that a knee may bend while its foot is in the air |
+| stride | Factor for how far the feet move forward and back |
+| bounce | Factor for how deep the hips sink below their highest point |
+| speed | Factor for the tempo |
+
+- The result holds `pose`: the smallest and largest degrees of lean, arms, elbows, wrists and knees. Apply once, read it, then adjust.
+- Values count from the ready motion, so a second call starts anew. They are kept in the action as `studio_adjust`.
+- Feet are planted after stride, bounce and speed, so they still do not slide. A knee is straightened only as far as the floor below the foot allows, so the result can stay above kneeBend. A lower bounce makes room.
+- After a strong adjustment a hand can still meet the body. The arm is then opened as without adjust, see opened.
+- Motions of the cat and dog bodies and of the face cannot be adjusted.
+
 ## What differs from looping motions
 
 1. Motions that play once start and end differently, so they are not joined into a loop and the seam is not checked.
@@ -57,6 +79,7 @@ Since 0.3.0a38, from [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-ap
 | Three bodies with seven motions each | No warnings in all 21 combinations, no findings in preview_motion, lowest point not below the floor, sliding below 3% of the body height |
 | Existing idle, walk and wave | Results match the existing tests |
 | Chibi run | The KayKit run chosen first made the chibi body almost kneel, with the lower legs passing through the hips. This disappeared after switching to the Quaternius jog |
+| Adjusting a bulky robot | Same shape before and after. Hands in the thigh armor: walk 4.9% of their faces to none, wave 17% to none. Run: lean 20 to 30 degrees down to 8 to 18, knee at most 122 degrees down to about 100, no sliding found by preview_motion. The shin armor still meets the thigh when the knee is bent most |
 | Slash with a sword | No intersections for male and female, with the blade pointing the right way. The hilt passes through the waist of the chibi body in the lunge |
 | Chibi with cat ears and twin tails, clothes, expression and sway | All seven motions play, and hair, tail and skirt swing along. The intersections in the next table remain |
 | GLB export | Twelve motions match the original character after loading again, with correct loop flags |

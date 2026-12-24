@@ -11,6 +11,7 @@ from typing import Any, Literal
 from mcp.server.fastmcp import FastMCP
 from mcp.types import CallToolResult, ImageContent, TextContent, ToolAnnotations
 
+from . import adjust as adjusting
 from . import bridge, catalog, core, export, hair as hairs, online, outer, plan as plans, preview, save, shaping, starter
 
 Motion = Literal[starter.MOTIONS]
@@ -382,6 +383,7 @@ async def apply_motion(
     character: str,
     motions: list[Motion],
     save_as: str,
+    adjust: dict[Motion, adjusting.Adjust] | None = None,
 ) -> dict[str, Any]:
     """Give a character from choose_body ready motions, saved as a new character file.
 
@@ -397,8 +399,15 @@ async def apply_motion(
     bent so that feet stay on the floor without sliding, see legsBent (degrees at most). Limbs
     are opened slightly where they would enter the body, see opened (degrees). Read warnings:
     they name frames to look at. Then call preview_motion for each body motion to see it.
+
+    adjust changes a body motion of a person to fit the character, for example
+    {"run": {"lean": -10, "kneeBend": 90, "armsOut": 5}}. Use it when a hand meets a leg or armor, when
+    arms stand too far out, or when the tempo or weight is wrong, before changing the shape of
+    the character. pose in the result gives the smallest and largest degrees of the finished motion, so
+    apply once, read it, then adjust. Values always count from the ready motion, not from the
+    last call, so pass everything again.
     """
-    return await _make(plans.going_on, character, partial(starter.apply_motion, character, motions, save_as), save_as)
+    return await _make(plans.going_on, character, partial(starter.apply_motion, character, motions, save_as, adjust), save_as)
 
 
 @server.tool(annotations=additive)

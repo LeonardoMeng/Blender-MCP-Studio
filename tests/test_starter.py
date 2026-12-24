@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
-from blender_mcp_studio import body, preview, server, starter
+from blender_mcp_studio import adjust, body, preview, server, starter
 
 BIN = os.getenv("STUDIO_TEST_BLENDER")
 # Folder with the four installed packs. They are CC0 but not part of this repository.
@@ -110,6 +110,18 @@ class Requests(Folder):
                     starter.apply_motion("a", motions, "b")
             with self.assertRaisesRegex(ValueError, "No character"):
                 starter.apply_motion("a", ["idle"], "b")
+
+    def test_adjustments_are_checked_and_filled(self):
+        self.assertIsNone(adjust.filled({}))
+        self.assertIsNone(adjust.filled(dict(lean=0, left={})))
+        wish = adjust.filled(dict(armsOut=5, kneeBend=90, right=dict(armsOut=-3)))
+        self.assertEqual((wish["armsOut"], wish["left"], wish["right"]), (5, {}, dict(armsOut=-3)))
+        self.assertEqual((wish["kneeBend"], wish["wristTwist"], wish["stride"]), (90, None, 1))
+        self.assertEqual(adjust.filled(adjust.Adjust(wristTwist=0))["wristTwist"], 0)
+        with patch.object(starter.background, "_run", side_effect=AssertionError):
+            for wish in ({"walk": dict(speed=0)}, {"walk": dict(arms=3)}, {"run": dict(lean=5)}, {"blink": dict(lean=5)}):
+                with self.subTest(wish), self.assertRaises(ValueError):
+                    starter.apply_motion("a", ["walk", "blink"], "b", wish)
 
     def test_warnings_name_the_fault(self):
         good = dict(travel=0.1, lowest=0, loopGap=0, crossingFaces=0, crossingFrame=0, crossingBones=[])
@@ -269,6 +281,56 @@ class WithPacks(Folder):
         result = self.run_body("chibi")
         # The large head is in the way of the original wave.
         self.assertGreater(result["motions"][2]["opened"]["rightArm"], 0)
+
+    def measured(self, name, *motions):
+        report = self.root / f"{name}.json"
+        file = self.root / "characters" / f"{name}.blend"
+        args = [BIN, "-b", str(file), "--factory-startup", "--python-exit-code", "7", "-P", str(HERE / "adjust_fixture.py")]
+        subprocess.run([*args, "--", str(report), *motions], check=True, capture_output=True, timeout=120)
+        return json.loads(report.read_text())
+
+    def test_motions_can_be_adjusted(self):
+        with patch.dict(os.environ, STUDIO_PACKS=PACKS):
+            starter.choose_body("male", "a", binary=BIN)
+            starter.apply_motion("a", ["walk", "run"], "plain", binary=BIN)
+            wishes = dict(
+                walk=dict(armsOut=15, armsForward=20, armSwing=0.3, fingerBend=0, stride=0.7, speed=0.5),
+                run=dict(lean=-12, elbowBend=0.5, kneeBend=80, bounce=0.3),
+            )
+            rows = starter.apply_motion("a", ["walk", "run"], "b", wishes, binary=BIN)["motions"]
+            seen = preview.preview_motion("b", "walk", binary=BIN)
+        self.assertEqual([r["warnings"] for r in rows], [[], []])
+        self.assertEqual(seen["findings"], [])
+        self.assertLess(seen["slide"], 0.005)
+        (old, new) = (self.measured(n, "walk", "run") for n in ("plain", "b"))
+        change = lambda motion, key, kind: new[motion][key][kind] - old[motion][key][kind]  # noqa: E731
+        share = lambda motion, key, kind: new[motion][key][kind] / old[motion][key][kind]  # noqa: E731
+        self.assertAlmostEqual(change("walk", "out", "mean"), 15, delta=6)
+        self.assertAlmostEqual(change("walk", "ahead", "mean"), 20, delta=6)
+        self.assertLess(share("walk", "ahead", "range"), 0.75)
+        self.assertLess(new["walk"]["finger"]["high"], 3)
+        self.assertAlmostEqual(share("walk", "step", "range"), 0.7, delta=0.08)
+        self.assertAlmostEqual(new["walk"]["frames"] / old["walk"]["frames"], 2, delta=0.05)
+        self.assertAlmostEqual(change("run", "lean", "mean"), -9, delta=4)
+        self.assertAlmostEqual(share("run", "elbow", "mean"), 0.5, delta=0.1)
+        self.assertLess(change("run", "knee", "high"), -10)
+        self.assertLess(share("run", "hips", "range"), 0.7)
+        # The result tells the same as the bones.
+        self.assertAlmostEqual(rows[1]["pose"]["left"]["kneeBend"][1], new["run"]["knee"]["high"], delta=2)
+
+    def test_each_arm_can_have_its_own_values(self):
+        with patch.dict(os.environ, STUDIO_PACKS=PACKS):
+            starter.choose_body("chibi", "a", binary=BIN)
+            old = starter.apply_motion("a", ["idle"], "plain", binary=BIN)["motions"][0]
+            row = starter.apply_motion("a", ["idle"], "b", {"idle": dict(wristBend=0, wristTwist=0, left=dict(armsOut=10))}, binary=BIN)["motions"][0]
+        self.assertEqual(row["warnings"], [])
+        # What was opened to keep clear of the body comes on top, and is needed less afterwards.
+        moved = {s: row["pose"][s]["armsOut"][1] - row["opened"].get(s + "Arm", 0) for s in ("left", "right")}
+        was = {s: old["pose"][s]["armsOut"][1] - old["opened"].get(s + "Arm", 0) for s in ("left", "right")}
+        self.assertAlmostEqual(moved["left"] - was["left"], 10, delta=2)
+        self.assertAlmostEqual(moved["right"], was["right"], delta=1)
+        for side in ("left", "right"):
+            self.assertEqual((row["pose"][side]["wristBend"][1], row["pose"][side]["wristTwist"][1]), (0, 0))
 
     def test_arms_hang_as_in_the_picture(self):
         """Also when the source lets them hang lower."""

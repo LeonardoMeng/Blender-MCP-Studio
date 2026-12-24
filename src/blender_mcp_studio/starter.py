@@ -13,6 +13,7 @@ import tempfile
 import time
 import zipfile
 
+from . import adjust as adjusting
 from . import background, body, body_cli, core, face, plugins, quadruped
 
 DATA = json.loads(Path(__file__).with_name("starter.json").read_text(encoding="utf-8"))
@@ -311,7 +312,7 @@ def handled(rows, most=3):
             fix = "Make the opening of the sleeve wider or end it earlier, so that it does not cover the hand"
         else:
             detail = f"The {side} hand passes through {row['part']}, worst in frame {row['frame']}"
-            fix = f"Look at it with preview_motion and focus {row['hand']}. If it is noticeable, make {row['part']} slimmer or move it away from the arm, then apply the motion again"
+            fix = f"Look at it with preview_motion and focus {row['hand']}. If it is noticeable, move the arm with adjust of apply_motion, such as armsOut, or make {row['part']} slimmer and apply the motion again"
         out.append((row, detail, fix))
     return out
 
@@ -349,11 +350,14 @@ def _face(name):
     return spec | dict(close=face.EXPRESSIONS[spec["hold"]]["close"][0] if spec["hold"] else 0)
 
 
-def apply_motion(character, motions, save_as, *, binary=None):
+def apply_motion(character, motions, save_as, adjust=None, *, binary=None):
     motions = [motions] if isinstance(motions, str) else list(motions)
     known = MOTIONS
     if not motions or len(set(motions)) != len(motions) or set(motions) - set(known):
         raise ValueError(f"Choose one or more different motions from {', '.join(known)}")
+    adjust = {m: adjusting.filled(w) for m, w in (adjust or {}).items()}
+    if odd := [m for m in adjust if m not in motions or m not in DATA["motions"]]:
+        raise ValueError(f"Only body motions in this call can be adjusted, not {', '.join(odd)}")
     path, target = _character(character, new=False), _character(save_as, new=True)
     moves = [m for m in motions if m in DATA["motions"]]
     # The worker reads from the file which body and plugins it holds, then takes the matching clips.
@@ -362,6 +366,7 @@ def apply_motion(character, motions, save_as, *, binary=None):
         face={m: _face(m) for m in motions if m in DATA["faceMotions"]},
         faces={m: _face(m) for m in DATA["faceMotions"]},
         needs={m: DATA["needs"].get(m, ["bodyMotion"]) for m in motions},
+        adjust={m: w for m, w in adjust.items() if w},
         animal=quadruped.MOTIONS,
         people=[*DATA["motions"], *DATA["faceMotions"]],
         names=plugins.NAMES,
@@ -372,6 +377,8 @@ def apply_motion(character, motions, save_as, *, binary=None):
     lacks = result.get("missing", {})
     if "motions" in lacks:
         raise ValueError(f"The {lacks['body']} body cannot play {', '.join(lacks['motions'])}. It has {', '.join(able(lacks['body']))}. Nothing was written")
+    if "adjust" in lacks:
+        raise ValueError(f"Motions of the {lacks['body']} body are calculated and cannot be adjusted yet. Nothing was written")
     if "capabilities" in lacks:
         raise ValueError(plugins.advise(character, lacks["capabilities"], lacks["body"]))
     if lacks:

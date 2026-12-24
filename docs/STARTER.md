@@ -5,7 +5,7 @@ Python 0.3.0a28, accepted locally on macOS with Blender 5.3.1. With two MCP tool
 | Tool | Arguments | Result |
 |---|---|---|
 | choose_body | body (male, female, chibi), name, and for chibi parameters and colors (skin, basewear) | A new .blend with skeleton, weights and materials, and layout (mounts and body sizes in head heights) |
-| apply_motion | character, motions (body: idle, walk, wave and [game and everyday motions](GAME_MOTIONS.md), face: blink, smile, angry, sad, surprised, several allowed), save_as | Saved as a new character file. Every motion is an Action of its own, marked as looping or not. The first body motion and the first face motion are active |
+| apply_motion | character, motions (body: idle, walk, wave and [game and everyday motions](GAME_MOTIONS.md), face: blink, smile, angry, sad, surprised, several allowed), save_as, optional [adjust](GAME_MOTIONS.md#adjusting-a-motion) | Saved as a new character file. Every motion is an Action of its own, marked as looping or not. The first body motion and the first face motion are active |
 
 - Both tools run in a separate background Blender and do not touch the scene the user has open. Open or append the returned file when needed.
 - They only write new files and refuse a character name that exists. Characters are stored under characters in the [asset library](ASSET_LIBRARY.md), or in STUDIO_CHARACTERS.

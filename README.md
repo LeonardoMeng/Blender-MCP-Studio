@@ -4,7 +4,7 @@ An MCP server that lets AI clients such as Claude Code and Codex build animated 
 
 You describe a character in a sentence. The client shows you which parts it sees and how they move. Once you agree, it chooses a body, makes face, clothes and hair, applies motions, checks the result from several sides and exports a GLB or VRM file.
 
-> **Status: alpha (0.3.0a38).** The character tools were tested on macOS with Blender 5.3.1. Windows and Linux have only been tested for installation and the basic asset checks of an earlier version. Tools and file formats may still change.
+> **Status: alpha (0.3.0a39).** The character tools were tested on macOS with Blender 5.3.1. Windows and Linux have only been tested for installation and the basic asset checks of an earlier version. Tools and file formats may still change.
 
 ## What it can do
 
@@ -114,7 +114,7 @@ Finished characters are only added to your library after you confirm them yourse
 | `list_character_plugins`, `install_character_plugin` | Lists and adds [expressions, clothes and sway](docs/PLUGINS.md) |
 | `make_hair`, `compare_hair` | Makes [hair](docs/HAIR.md) and compares it with reference pictures |
 | `attach_parts` | Attaches [ears, tails, glasses, wings or held items](docs/OUTER_PARTS.md) |
-| `list_motions`, `apply_motion` | Lists and applies [body and face motions](docs/GAME_MOTIONS.md) |
+| `list_motions`, `apply_motion` | Lists, applies and [adjusts](docs/GAME_MOTIONS.md#adjusting-a-motion) [body and face motions](docs/GAME_MOTIONS.md) |
 | `check_character` | Returns problems to fix and views from four sides |
 | `preview_motion` | Shows a [motion as a strip of pictures](docs/MOTION_PREVIEW.md) and points out faults |
 | `export_character` | [Exports](docs/EXPORT.md) GLB or VRM |
