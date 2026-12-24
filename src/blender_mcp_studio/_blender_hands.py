@@ -15,7 +15,7 @@ import numpy as np
 SIDES = dict(left=1, right=-1)
 HAND = ("Hand", "Thumb", "Index", "Middle", "Ring", "Little")
 WRIST = 10  # Degrees. The hand of a chibi is a short ball, which leaves the cuff sideways beyond this
-HANG = 50  # Degrees below the T pose, for characters without a picture that shows how their arms hang
+HANG = 50  # Degrees below the T pose, at least, for characters without a picture that shows how their arms hang
 ELBOW = 0.5  # Share of the bend that stays in a relaxed motion. The clips come from a stockier figure
 TOUCH = 0.02  # Share of the faces of a hand that may meet another part
 
@@ -86,12 +86,15 @@ def lower(frames, side, degrees):
     return out
 
 
-def relax(poser, hands, frames, goal):
-    """Let the arms hang on average as in the picture, unless the hands would enter clothes or hair."""
+def relax(poser, hands, frames, picture=None):
+    """Let the arms hang on average as in the picture, unless the hands would enter clothes or hair.
+
+    Without a picture, arms that hang lower than HANG already stay as they are.
+    """
     (frames, straight), moved = loosen(frames), {}
     for side in SIDES:
-        far = goal - sum(drop(f["turns"], side) for f in frames) / len(frames)
-        if far < 2:
+        far = (picture or HANG) - sum(drop(f["turns"], side) for f in frames) / len(frames)
+        if abs(far) < 2 or far < 0 and not picture:
             continue
         best = None
         for share in (1, 0.75, 0.5, 0.25, 0):

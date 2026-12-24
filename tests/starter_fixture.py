@@ -48,16 +48,16 @@ out = dict(
     hang={},
 )
 
-# Fingers without source keys must return to rest after a motion that closes them.
-play(rig, bpy.data.actions["idle"])
-scene.frame_set(5)
-play(rig, bpy.data.actions["wave"])
-scene.frame_set(5)
-out["fingers"] = max(
-    math.degrees(b.matrix_basis.to_quaternion().angle) % 360
-    for b in rig.pose.bones
-    if "Middle" in b.name
-)
+# Fingers without source keys must return to rest after a motion that bends them.
+out["fingers"] = {}
+for name in ("idle", "wave"):
+    play(rig, bpy.data.actions[name])
+    scene.frame_set(5)
+    out["fingers"][name] = max(
+        math.degrees(b.matrix_basis.to_quaternion().angle) % 360
+        for b in rig.pose.bones
+        if "Middle" in b.name
+    )
 
 for name, clip in clips.items():
     before, known = set(bpy.data.objects), set(bpy.data.actions)

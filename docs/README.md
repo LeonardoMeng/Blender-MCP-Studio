@@ -9,7 +9,7 @@ Changing something? Read the [rules for contributors](../AGENTS.md).
 |---|---|
 | [Asset library](ASSET_LIBRARY.md) | Choosing the folder for your assets, its layout, sharing it with Git LFS |
 | [Bodies and motions](STARTER.md) | Choosing a body, installing packs, applying motions |
-| [Game motions](GAME_MOTIONS.md) | Run, jump, punch, slash, hit, roll and death |
+| [Game motions](GAME_MOTIONS.md) | Run, jump, punch, slash, hit, roll and death. Talk, pickup, opendoor, clap, salute, confused and reject |
 | [Agreeing on the parts first](PLANNING.md) | The part table, two ways to take part, the limit for triangles |
 | [Free shapes](SHAPING.md) | Following a picture with shaping scripts, and how scripts are locked in |
 | [Animals on four paws](ANIMALS.md) | Cats, dogs and similar animals: skeleton, motions, limits |

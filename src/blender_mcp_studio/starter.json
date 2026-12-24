@@ -50,6 +50,27 @@
         "Rig_Medium_Simulation.glb"
       ],
       "notice": "KayKit_Character_Animations_1.1/License.txt"
+    },
+    "mesh2motion": {
+      "title": "Mesh2Motion, selection for Studio 1",
+      "author": "Mesh2Motion",
+      "url": "https://github.com/LeonardoMeng/3DAssets/blob/main/downloads/mesh2motion-studio-1.zip",
+      "license": "CC0-1.0",
+      "sha256": "f432b627a63345c12781b67d553aef7f26e40c67b89b0747ece5dfaec9de942f",
+      "folder": "mesh2motion/",
+      "files": [
+        "clapping.glb",
+        "confused.glb",
+        "greeting.glb",
+        "idle-subtle.glb",
+        "idle-talking.glb",
+        "open-door.glb",
+        "pick-up.glb",
+        "reject.glb",
+        "salute.glb",
+        "walk-relaxed.glb"
+      ],
+      "notice": "mesh2motion/LICENSE.txt"
     }
   },
   "bodies": {
@@ -73,15 +94,15 @@
   },
   "motions": {
     "idle": {
-      "quaternius": ["quaternius-animation-library", "UAL1_Standard.glb", "Idle_Loop"],
-      "studio": ["kaykit-character-animations", "Rig_Medium_General.glb", "Idle_A"]
+      "quaternius": ["mesh2motion", "idle-subtle.glb", "Idle_Subtle"],
+      "studio": ["mesh2motion", "idle-subtle.glb", "Idle_Subtle"]
     },
     "walk": {
-      "quaternius": ["quaternius-animation-library", "UAL1_Standard.glb", "Walk_Loop"],
-      "studio": ["kaykit-character-animations", "Rig_Medium_MovementBasic.glb", "Walking_A"]
+      "quaternius": ["mesh2motion", "walk-relaxed.glb", "Walk_Relaxed"],
+      "studio": ["mesh2motion", "walk-relaxed.glb", "Walk_Relaxed"]
     },
     "wave": {
-      "quaternius": ["kaykit-character-animations", "Rig_Medium_Simulation.glb", "Waving"],
+      "quaternius": ["mesh2motion", "greeting.glb", "Greeting"],
       "studio": ["kaykit-character-animations", "Rig_Medium_Simulation.glb", "Waving"]
     },
     "run": {
@@ -111,19 +132,42 @@
     "death": {
       "quaternius": ["quaternius-animation-library", "UAL1_Standard.glb", "Death01"],
       "studio": ["kaykit-character-animations", "Rig_Medium_General.glb", "Death_A"]
-    }
+    },
+    "talk": {
+      "quaternius": ["mesh2motion", "idle-talking.glb", "Idle_Talking"],
+      "studio": ["mesh2motion", "idle-talking.glb", "Idle_Talking"]
+    },
+    "pickup": {
+      "quaternius": ["mesh2motion", "pick-up.glb", "Pick Up"],
+      "studio": ["mesh2motion", "pick-up.glb", "Pick Up"]
+    },
+    "opendoor": {
+      "quaternius": ["mesh2motion", "open-door.glb", "Open Door"],
+      "studio": ["mesh2motion", "open-door.glb", "Open Door"]
+    },
+    "clap": {"quaternius": ["mesh2motion", "clapping.glb", "Clapping"]},
+    "salute": {"quaternius": ["mesh2motion", "salute.glb", "Salute"]},
+    "confused": {"quaternius": ["mesh2motion", "confused.glb", "Confused"]},
+    "reject": {"quaternius": ["mesh2motion", "reject.glb", "Reject"]}
   },
   "motionInfo": {
     "idle": {"loop": true, "use": "Stands and breathes. The default when nothing happens", "relaxed": true},
     "walk": {"loop": true, "use": "Walks on the spot", "relaxed": true},
-    "wave": {"loop": true, "use": "Waves with the right hand, as a greeting"},
+    "wave": {"loop": true, "use": "Waves with the right hand, as a greeting. The other hand rests on the hip, except on the chibi body", "crossing": 0.015},
     "run": {"loop": true, "use": "Runs on the spot. The game moves the character", "air": true},
     "jump": {"loop": false, "use": "Crouches, jumps up on the spot, lands and stands up again", "air": true},
     "punch": {"loop": false, "use": "Strikes with the right fist, from a fighting stance"},
     "slash": {"loop": false, "use": "Swings a weapon in the right hand, from a fighting stance", "holds": "rightGrip"},
     "hit": {"loop": false, "use": "Is thrown back by a hit and recovers"},
     "roll": {"loop": false, "use": "Dodges with a diving forward roll on the spot", "air": true, "lies": true, "crossing": 0.05},
-    "death": {"loop": false, "use": "Falls down and stays on the floor. Also for being knocked out", "air": null, "lies": true, "crossing": 0.015}
+    "death": {"loop": false, "use": "Falls down and stays on the floor. Also for being knocked out", "air": null, "lies": true, "crossing": 0.015},
+    "talk": {"loop": true, "use": "Stands and talks, with gestures of both hands"},
+    "pickup": {"loop": false, "use": "Squats, takes something from the floor and stands up with it"},
+    "opendoor": {"loop": false, "use": "Reaches for a door handle with the right hand, turns it and pushes the door open"},
+    "clap": {"loop": true, "use": "Claps, as applause"},
+    "salute": {"loop": false, "use": "Salutes with the right hand at the forehead, then lowers it"},
+    "confused": {"loop": false, "use": "Scratches the back of the head, not knowing what to do", "crossing": 0.015},
+    "reject": {"loop": false, "use": "Refuses with both palms held up"}
   },
   "faceMotions": {
     "blink": {"hold": null, "blink": true},
@@ -143,6 +187,13 @@
     "hit": ["bodyMotion"],
     "roll": ["bodyMotion"],
     "death": ["bodyMotion"],
+    "talk": ["bodyMotion"],
+    "pickup": ["bodyMotion"],
+    "opendoor": ["bodyMotion"],
+    "clap": ["bodyMotion"],
+    "salute": ["bodyMotion"],
+    "confused": ["bodyMotion"],
+    "reject": ["bodyMotion"],
     "blink": ["expression"],
     "smile": ["expression"],
     "angry": ["expression"],
@@ -152,7 +203,8 @@
   "sources": {
     "quaternius-base-characters": "quaternius",
     "quaternius-animation-library": "quaternius",
-    "kaykit-character-animations": "kaykit"
+    "kaykit-character-animations": "kaykit",
+    "mesh2motion": "quaternius"
   },
   "rigs": {
     "quaternius": {

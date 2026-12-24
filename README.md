@@ -4,7 +4,7 @@ An MCP server that lets AI clients such as Claude Code and Codex build animated 
 
 You describe a character in a sentence. The client shows you which parts it sees and how they move. Once you agree, it chooses a body, makes face, clothes and hair, applies motions, checks the result from several sides and exports a GLB or VRM file.
 
-> **Status: alpha (0.3.0a37).** The character tools were tested on macOS with Blender 5.3.1. Windows and Linux have only been tested for installation and the basic asset checks of an earlier version. Tools and file formats may still change.
+> **Status: alpha (0.3.0a38).** The character tools were tested on macOS with Blender 5.3.1. Windows and Linux have only been tested for installation and the basic asset checks of an earlier version. Tools and file formats may still change.
 
 ## What it can do
 
@@ -14,7 +14,7 @@ You describe a character in a sentence. The client shows you which parts it sees
 - **Make animals on four paws.** Cats, dogs and animals built like them, in any proportions, with ten motions of their own such as walk, run, sit and eat. See [Animals](docs/ANIMALS.md).
 - **Add what the character needs.** Facial expressions, clothes, and swinging hair, tails and skirts are separate plugins.
 - **Make quick hair.** Hair is built zone by zone and its outline is compared with your reference.
-- **Apply ready motions.** Idle, walk, wave, run, jump, punch, slash, hit, roll and death, plus face motions. Feet are kept on the floor.
+- **Apply ready motions.** Idle, walk, wave, run, jump, punch, slash, hit, roll, death, talk, pickup and opendoor, plus clap, salute, confused and reject for the male and female bodies, and face motions. Feet are kept on the floor.
 - **Check its own work.** The client gets rendered views and a list of problems such as intersections, sliding feet and floating.
 - **Export.** GLB with all motions for websites and game engines, or VRM for avatar software. The file is loaded again and compared with the character before it is written.
 - **Reuse assets.** Search your own local library, or free CC0 models, materials and lighting from Poly Haven.
@@ -78,6 +78,7 @@ Motions and the male and female bodies come from third-party packs that are not 
 | [Universal Base Characters, Standard](https://quaternius.itch.io/universal-base-characters) | Quaternius | Male and female bodies |
 | [Universal Animation Library, Standard](https://quaternius.itch.io/universal-animation-library) | Quaternius | Motions |
 | [KayKit Character Animations, Free 1.1](https://kaylousberg.itch.io/kaykit-character-animations) | Kay Lousberg | Motions |
+| [Mesh2Motion, selection for Studio](https://github.com/LeonardoMeng/3DAssets/blob/main/downloads/mesh2motion-studio-1.zip) | [Mesh2Motion](https://mesh2motion.org/) | Motions with moving fingers, also idle and walk |
 
 ```sh
 .venv/bin/studio-starter install downloaded-pack.zip
@@ -183,6 +184,7 @@ The [documentation index](docs/README.md) lists the guides, the design and the t
 
 - [Quaternius](https://quaternius.com/) for Universal Base Characters and Universal Animation Library (CC0)
 - [Kay Lousberg](https://kaylousberg.com/) for KayKit Character Animations (CC0)
+- [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app) for motions with moving fingers (CC0)
 - [Poly Haven](https://polyhaven.com/) for models, materials and lighting (CC0)
 
 None of their files are included in this repository.

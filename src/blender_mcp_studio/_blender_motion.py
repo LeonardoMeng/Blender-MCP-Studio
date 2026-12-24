@@ -24,6 +24,7 @@ from _blender_body import (  # noqa: E402
 
 FPS = 30
 LIES = 0.03  # Share of the leg length. Trunk or head this low means that the body lies on the floor.
+MEETS = 0.005  # Share of the faces that may meet unnoticed, as in LIMITS of starter.py
 AIR = 0.01  # Share of the body height. Above this, nothing touches the floor.
 
 
@@ -488,23 +489,32 @@ def clear(poser, contacts, legs, frames):
             contacts.share({p: f for p, f in found.items() if limb in limbs(p)}) for found in hits
         ]
         worst = sorted((i for i, s in enumerate(size) if s), key=lambda i: -size[i])[:6]
-        rows = [frames[2 * i] for i in worst]
-        best, angle = max(size), 0
         wide = any("hair" in pair for found in hits for pair in found if limb in limbs(pair))
         ways = [limb]
         if limb.endswith("Arm") and not wide:
             ways.append(limb + "Low")  # Opening an arm in front of the body can lift it into a large head
-        for way in ways:
-            for degrees in range(4, 73 if wide or limb == "head" else 33, 4):
-                left = max(contacts.share(f) for f in scan(spread(rows, way, degrees, legs), limb))
-                if left < best:
-                    best, angle, chosen = left, degrees, way
+        for _ in range(3):
+            rows, best, angle = [frames[2 * i] for i in worst], max(size), 0
+            for way in ways:
+                for degrees in range(4, 73 if wide or limb == "head" else 33, 4):
+                    left = max(contacts.share(f) for f in scan(spread(rows, way, degrees, legs), limb))
+                    if left < best:
+                        best, angle, chosen = left, degrees, way
+                    if best < 0.001:
+                        break
                 if best < 0.001:
                     break
-            if best < 0.001:
+            if not angle:
                 break
+            moved = spread(frames, chosen, angle, legs)
+            # What is enough for the worst moments can be too little for another one. Then that one counts too.
+            rest = {i: contacts.share(f) for i, f in enumerate(scan(moved[::2], limb)) if i not in worst}
+            most = max(rest, key=rest.get, default=None)
+            if most is None or rest[most] <= max(best, MEETS):
+                break
+            worst.append(most)
         if angle:
-            frames, used[chosen] = spread(frames, chosen, angle, legs), angle
+            frames, used[chosen] = moved, angle
     return frames, used
 
 
@@ -569,6 +579,10 @@ def apply(request, target):
     have = _blender_plugins.state(body, request["names"])
     animal, known = is_animal(body), request["animal"]
     wrong = [m for m in request["needs"] if (m not in known if animal else m in known and m not in request["people"])]
+    kind = "studio" if have["body"] == "chibi" else "quaternius"
+    motions = request["rigs"][kind]
+    if not animal:  # Not every motion has a clip for every body
+        wrong += [m for m in request["needs"] if m not in request["face"] and m not in {c["name"] for c in motions} and m not in wrong]
     if wrong:
         return dict(missing=dict(motions=wrong, body=have["body"]))
     able = set(request["bodies"].get(have["body"], []))
@@ -576,8 +590,6 @@ def apply(request, target):
     lacking = {m: sorted(set(n) - able) for m, n in request["needs"].items() if set(n) - able}
     if lacking:
         return dict(missing=dict(capabilities=lacking, body=have["body"]))
-    kind = "studio" if have["body"] == "chibi" else "quaternius"
-    motions = request["rigs"][kind]
     for motion in motions if not animal else ():
         if not motion["file"]:
             return dict(missing=dict(pack=motion["pack"]))
@@ -630,7 +642,7 @@ def move(rig, body, motions, fps, sways):
         bone.rotation_mode = "QUATERNION"
     poser, contacts, legs, out = Poser(rig), Contacts(rig, body), _blender_feet.Legs(rig), {}
     chibi, hands = str(body.get("studio_standard", "")).startswith("studio-chibi"), _blender_hands.Hands(rig, body)
-    hang = body.get("studio_arms") or _blender_hands.HANG
+    hang = body.get("studio_arms")
     assign(rig, None)
     contacts.wear(rig)
     for motion in motions:

@@ -150,7 +150,7 @@ class Moving(Look):
         for name in ("hair back", "hair left", "hair tails", "cat tail"):
             with self.subTest(name):
                 self.assertLess(stiff["moved"][name], 1e-4)
-                self.assertGreater(walk["moved"][name], 0.01)
+                self.assertGreater(walk["moved"][name], 0.005)  # A calm walk, hair at the sides moves least
                 self.assertGreater(wave["moved"][name], 0.01)
         for name in ("hair cap", "hair bangs"):
             self.assertLess(walk["moved"][name], 1e-4)

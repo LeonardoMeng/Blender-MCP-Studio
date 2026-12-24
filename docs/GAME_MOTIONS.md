@@ -12,12 +12,35 @@ Python 0.3.0a32, accepted locally on macOS with Blender 5.3.1, 2026-12-23. The c
 | Roll | roll | Once | Quaternius Roll | Same |
 | Fall down | death | Once, stays on the floor | Quaternius Death01 | KayKit Death_A |
 
-All of them come from the free CC0 packs that are already installed, without new downloads.
+All of them come from the free CC0 packs of Quaternius and KayKit.
 
 - Motions are bound to the standard bones, so every character made from the three bodies can use them, whatever its proportions, hair, clothes or accessories. Models from elsewhere cannot use them yet: they first need a skeleton mapped to the standard names.
 - Run, jump and roll play on the spot, and the game moves the character. The body moves back when hit or falling.
 - airborne lists the frames in which the body is off the floor, so a game can split takeoff, flight and landing.
 - slash needs a held item: attach it to rightGrip with attach_parts, with the blade towards -Y.
+
+## Everyday motions
+
+Since 0.3.0a38, from [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app) (CC0), whose clips move the fingers. They need [their own archive](STARTER.md#installing-the-packs).
+
+| Motion | Name | Playback | Clip | Bodies |
+|---|---|---|---|---|
+| Stand | idle | Loop | Idle_Subtle | All |
+| Walk | walk | Loop | Walk_Relaxed | All |
+| Wave | wave | Loop | Greeting | Male and female. Chibi keeps KayKit Waving |
+| Talk | talk | Loop | Idle_Talking | All |
+| Take from the floor | pickup | Once | Pick Up | All |
+| Open a door | opendoor | Once | Open Door | All |
+| Clap | clap | Loop | Clapping | Male and female |
+| Salute | salute | Once | Salute | Male and female |
+| Scratch the head | confused | Once | Confused | Male and female |
+| Refuse | reject | Once | Reject | Male and female |
+
+- The hands are relaxed in idle and walk. The clips used before kept them closed to fists on the male and female bodies.
+- On the chibi body the hand does not reach the forehead in salute or the head in confused, the palms do not meet in clap, and the arms enter the body in reject. apply_motion refuses these four and lists what the body can play.
+- The chibi hand is a mitten, so only bending and the thumb show.
+- Walk is calmer than before on the chibi body. Long hair at the sides swings about 1 cm instead of 8 cm, twin tails and a cat tail swing more than before.
+- pickup and opendoor move an empty hand. Things are not grabbed, and there is no door.
 
 ## What differs from looping motions
 
@@ -37,6 +60,9 @@ All of them come from the free CC0 packs that are already installed, without new
 | Slash with a sword | No intersections for male and female, with the blade pointing the right way. The hilt passes through the waist of the chibi body in the lunge |
 | Chibi with cat ears and twin tails, clothes, expression and sway | All seven motions play, and hair, tail and skirt swing along. The intersections in the next table remain |
 | GLB export | Twelve motions match the original character after loading again, with correct loop flags |
+| Male and female bodies with all ten everyday motions | No warnings. In wave the fingertips rest on the hip and in confused on the head, as meant |
+| Salute of the female body | The fingertips entered the thigh at the end, because only the worst moments were looked at when opening the arm. Others count now too |
+| Chibi with idle, walk, talk, pickup and opendoor | No warnings. The other four are refused |
 
 See [test_starter.py](../tests/test_starter.py).
 

@@ -12,9 +12,10 @@ import zipfile
 from blender_mcp_studio import body, preview, server, starter
 
 BIN = os.getenv("STUDIO_TEST_BLENDER")
-# Folder with the three installed packs. They are CC0 but not part of this repository.
+# Folder with the four installed packs. They are CC0 but not part of this repository.
 PACKS = os.getenv("STUDIO_TEST_PACKS")
 HERE = Path(__file__).resolve().parent
+ONLY_TALL = ["clap", "salute", "confused", "reject"]
 
 
 class Folder(unittest.TestCase):
@@ -72,6 +73,7 @@ class Requests(Folder):
             rows = starter.bones(rig)
             self.assertEqual(len(set(rows.values())), len(rows))
             self.assertLessEqual({"hips", "head", "rightHand", "leftFoot"}, set(rows.values()))
+        self.assertLessEqual(set(starter.DATA["packs"]), set(starter.DATA["sources"]))
         for motion in starter.DATA["motions"].values():
             for pack, file, _ in motion.values():
                 self.assertIn(file, starter.DATA["packs"][pack]["files"])
@@ -84,9 +86,13 @@ class Requests(Folder):
         self.assertEqual(set(starter.DATA["needs"]), set(known))
         rows = [r for r in starter.list_motions()["motions"] if "male" in r["bodies"]]
         self.assertEqual([r["motion"] for r in rows], known)
-        self.assertEqual([r["motion"] for r in rows if not r["loop"]], ["jump", "punch", "slash", "hit", "roll", "death"])
+        self.assertEqual([r["motion"] for r in rows if not r["loop"]], ["jump", "punch", "slash", "hit", "roll", "death", "pickup", "opendoor", "salute", "confused", "reject"])
+        # The short arms of the chibi body do not reach far enough for these.
+        self.assertEqual([r["motion"] for r in rows if "chibi" not in r["bodies"]], ONLY_TALL)
+        self.assertEqual(set(known) - set(starter.able("chibi")), set(ONLY_TALL))
+        self.assertEqual(starter.able("female"), known)
         # Nothing is installed in the test folder, so the pages to get the packs are named.
-        self.assertTrue(all("itch.io" in u for r in rows if r["plays"] == "body" for u in r["missingPacks"]))
+        self.assertTrue(all("itch.io" in u or "3DAssets" in u for r in rows if r["plays"] == "body" for u in r["missingPacks"]))
         self.assertLessEqual(set(known), set(typing.get_args(server.Motion)))
 
     def test_bad_requests_stop_before_blender(self):
@@ -128,8 +134,10 @@ class WithoutPacks(Folder):
         before = Path(made["file"]).read_bytes()
         with self.assertRaisesRegex(ValueError, "already exists"):
             starter.choose_body("chibi", "小猫", binary=BIN)
-        with self.assertRaisesRegex(ValueError, "KayKit"):
+        with self.assertRaisesRegex(ValueError, "Mesh2Motion"):
             starter.apply_motion("小猫", ["idle"], "小猫 2", binary=BIN)
+        with self.assertRaisesRegex(ValueError, "chibi body cannot play clap, salute.*pickup"):
+            starter.apply_motion("小猫", ["idle", "clap", "salute"], "小猫 2", binary=BIN)
         self.assertEqual(Path(made["file"]).read_bytes(), before)
         self.assertEqual(len(list(starter.characters_root().iterdir())), 1)
 
@@ -182,7 +190,7 @@ class WithPacks(Folder):
         straight = {r["motion"]: r["elbowsStraightened"] for r in result["motions"]}
         if kind == "chibi":
             self.assertLess(max(seen["wrists"].values()), 11)
-            self.assertAlmostEqual(seen["hang"]["walk"], 50, delta=4)
+            self.assertTrue(46 < seen["hang"]["walk"] < 80, seen["hang"])
         else:
             self.assertFalse(any(lowered.values()) or any(straight.values()))
         for motion, limbs in seen["angles"].items():
@@ -196,7 +204,10 @@ class WithPacks(Folder):
                 extra += straight[motion] if "LowerArm" in bone else 0
                 with self.subTest(motion=motion, bone=bone):
                     self.assertLess(degrees, extra + 1)
-        self.assertLess(seen["fingers"], 1)
+        # Relaxed hands, not the fists of a fighting stance.
+        self.assertTrue(5 < seen["fingers"]["idle"] < 60, seen["fingers"])
+        if kind == "chibi":  # The source of this wave has no fingers
+            self.assertLess(seen["fingers"]["wave"], 1)
         return result
 
     def run_game(self, kind, motions):
@@ -237,7 +248,16 @@ class WithPacks(Folder):
         self.run_game("female", ["hit", "roll", "death"])
 
     def test_chibi_game(self):
-        self.run_game("chibi", list(starter.DATA["motions"])[3:])
+        self.run_game("chibi", ["run", "jump", "punch", "slash", "hit", "roll", "death"])
+
+    def test_male_acts(self):
+        self.run_game("male", ["talk", "pickup", "opendoor", *ONLY_TALL])
+
+    def test_female_acts(self):
+        self.run_game("female", ["talk", "pickup", "opendoor", *ONLY_TALL])
+
+    def test_chibi_acts(self):
+        self.run_game("chibi", ["talk", "pickup", "opendoor"])
 
     def test_male(self):
         self.run_body("male")
@@ -249,6 +269,17 @@ class WithPacks(Folder):
         result = self.run_body("chibi")
         # The large head is in the way of the original wave.
         self.assertGreater(result["motions"][2]["opened"]["rightArm"], 0)
+
+    def test_arms_hang_as_in_the_picture(self):
+        """Also when the source lets them hang lower."""
+        with patch.dict(os.environ, STUDIO_PACKS=PACKS):
+            made = starter.choose_body("chibi", "a", binary=BIN)
+            mark = "import bpy; next(o for o in bpy.data.objects if 'studio_standard' in o)['studio_arms'] = 40; bpy.ops.wm.save_mainfile()"
+            args = [BIN, "-b", made["file"], "--factory-startup", "--python-exit-code", "7", "--python-expr", mark]
+            subprocess.run(args, check=True, capture_output=True, timeout=60)
+            row = starter.apply_motion("a", ["walk"], "b", binary=BIN)["motions"][0]
+        self.assertEqual(row["warnings"], [])
+        self.assertTrue(all(-45 < v < -20 for v in row["lowered"].values()) and len(row["lowered"]) == 2, row["lowered"])
 
     def test_chibi_other_shape(self):
         self.run_body("chibi", dict(headRatio=3.0, height=1.4, armLength=1.1))

@@ -366,8 +366,10 @@ async def list_motions() -> dict[str, Any]:
     """List the ready motions for games and characters: what each is for, and whether it loops.
 
     Use it to pick motions for what the user has in mind. A playable game character usually wants
-    idle, walk, run, jump and hit, a fighter also punch or slash, roll and death. Every motion works
-    on every body it is listed for, whatever it wears, but not on models from elsewhere. If nothing
+    idle, walk, run, jump and hit, a fighter also punch or slash, roll and death. A character in a
+    scene wants wave, talk, pickup or opendoor. Every motion works
+    on every body it is listed for, whatever it wears, but not on models from elsewhere. clap, salute,
+    confused and reject are not for chibi, whose short arms do not reach. If nothing
     fits, say so instead of passing off another motion. bodies tells which bodies a motion is for:
     animals have their own idle, walk, trot, run, jump, sitDown, sit, lieDown, lie and eat. missingPacks lists pages where a person can
     download the free packs.
@@ -387,7 +389,7 @@ async def apply_motion(
     other motions than people. blink, smile, angry, sad and
     surprised move the face and need the expression plugin. If a capability is missing, nothing is
     written and the error names the plugin to install. Each motion becomes an action of its own.
-    idle, walk, run and wave loop. jump, punch, slash, hit, roll and death play once, and death stays
+    idle, walk, run, wave, talk and clap loop. The others play once, and death stays
     on the floor. All stay on the spot, so a game moves the character. airborne lists the frames
     without contact to the floor. For slash, attach a weapon to rightGrip with the blade towards -Y. The
     first body motion and the first face motion are active and play together, so ["wave", "smile"]

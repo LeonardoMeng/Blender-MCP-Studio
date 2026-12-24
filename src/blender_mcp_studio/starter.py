@@ -251,22 +251,36 @@ def list_motions():
     ready, rows = installed(), []
     for name, clips in DATA["motions"].items():
         info, packs = DATA["motionInfo"][name], sorted({c[0] for c in clips.values()})
-        row = dict(motion=name, plays="body", loop=info["loop"], use=info["use"], needs=DATA["needs"][name], bodies=list(DATA["bodies"]))
+        row = dict(motion=name, plays="body", loop=info["loop"], use=info["use"], needs=DATA["needs"][name], bodies=bodies(name))
         if "holds" in info:
             row["holds"] = info["holds"]
         lacking = [DATA["packs"][p]["url"] for p in packs if not ready[p]]
         rows.append(row | dict(installed=not lacking) | (dict(missingPacks=lacking) if lacking else {}))
     for name, spec in DATA["faceMotions"].items():
         use = f"Holds the expression {spec['hold']}" if spec["hold"] else "Blinks now and then"
-        rows.append(dict(motion=name, plays="face", loop=True, use=use, needs=DATA["needs"][name], bodies=list(DATA["bodies"]), installed=True))
+        rows.append(dict(motion=name, plays="face", loop=True, use=use, needs=DATA["needs"][name], bodies=bodies(name), installed=True))
     for name, info in quadruped.MOTIONS.items():
         rows.append(dict(motion=name, plays="body", loop=info["loop"], use=info["use"], needs=["bodyMotion"], bodies=list(quadruped.KINDS), installed=True))
     return dict(bodies=list(BODIES), motions=rows)
 
 
+def bodies(motion):
+    """The bodies that have a clip for this motion. Arms of the chibi body are too short for some."""
+    return [b for b, info in DATA["bodies"].items() if motion in DATA["faceMotions"] or info["rig"] in DATA["motions"][motion]]
+
+
+def able(kind):
+    """Every motion that a body can play."""
+    if kind in quadruped.KINDS:
+        return list(quadruped.MOTIONS)
+    return [m for m in (*DATA["motions"], *DATA["faceMotions"]) if kind in bodies(m)]
+
+
 def _clips(rig, motions):
     rows = []
     for name in motions:
+        if rig not in DATA["motions"][name]:  # The worker knows the body and refuses it there
+            continue
         pack, file, clip = DATA["motions"][name][rig]
         info = DATA["packs"][pack]
         rows.append(
@@ -357,8 +371,7 @@ def apply_motion(character, motions, save_as, *, binary=None):
     result = _run("motion", request, target, blend=path, binary=binary)
     lacks = result.get("missing", {})
     if "motions" in lacks:
-        able = quadruped.MOTIONS if lacks["body"] in quadruped.KINDS else [*DATA["motions"], *DATA["faceMotions"]]
-        raise ValueError(f"The {lacks['body']} body cannot play {', '.join(lacks['motions'])}. It has {', '.join(able)}. Nothing was written")
+        raise ValueError(f"The {lacks['body']} body cannot play {', '.join(lacks['motions'])}. It has {', '.join(able(lacks['body']))}. Nothing was written")
     if "capabilities" in lacks:
         raise ValueError(plugins.advise(character, lacks["capabilities"], lacks["body"]))
     if lacks:

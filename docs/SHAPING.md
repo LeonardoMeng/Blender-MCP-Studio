@@ -42,7 +42,7 @@ The search only points at places. It does not know whether a difference matters:
 ## Light, arms and wrists
 
 - **Undersides stay as light as the paint.** Normals that point down are turned level, so a face does not go grey towards the chin. Exported files keep this. `shaded=True` turns it off for a part.
-- **Arms hang as in the picture** in idle and walk of the chibi body, on average, unless a hand would then enter clothes or hair. The bend of the elbows is halved.
+- **Arms hang as in the picture** in idle and walk of the chibi body, on average, unless a hand would then enter clothes or hair. Without a picture, arms are only lowered, to at least 50 degrees below the T pose. The bend of the elbows is halved.
 - **Wrists of the chibi body bend by 10 degrees at most**, except in motions made for a held item. The short hand would leave a sleeve through its side.
 - **Hands are checked against everything visible** by `apply_motion`, `preview_motion` and `check_character`: a hand that cuts through its sleeve, a skirt or hair is named with its frame.
 
